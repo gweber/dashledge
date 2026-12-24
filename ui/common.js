@@ -3,8 +3,19 @@ import {migratePlanSettings} from './upgrade-plans.js';
 import {retireWidgets} from './upgrade-retired.js';
 import {handOff} from './upgrade-handoff.js';
 const KEY='edge-workbench.layout.v1';
+function readLayout(text){
+  try{const raw=JSON.parse(text);return raw?.version===1&&Array.isArray(raw.pages)&&raw.pages.length&&Array.isArray(raw.sources)&&Array.isArray(raw.plugins)?raw:null}catch{return null}
+}
 export function state(){
-  try {const raw=JSON.parse(localStorage.getItem(KEY));if(raw?.version===1&&Array.isArray(raw.pages)&&raw.pages.length&&Array.isArray(raw.sources)&&Array.isArray(raw.plugins)){const plans=migratePlanSettings(raw),retired=retireWidgets(raw),moved=handOff(raw);if(plans||retired||moved)save(raw);return raw}} catch {}
+  const text=localStorage.getItem(KEY),raw=readLayout(text);
+  if(raw){
+    // An upgrade step that throws, or storage that is full, must not cost the user their
+    // pages: show the layout as it was saved and try again at the next load.
+    try{const plans=migratePlanSettings(raw),retired=retireWidgets(raw),moved=handOff(raw);if(plans||retired||moved)save(raw);return raw}
+    catch(error){console.error('Dashledge: layout upgrade',error);return readLayout(text)}
+  }
+  // Nothing readable: start fresh, and keep what was there so it can be recovered.
+  if(text)try{localStorage.setItem(KEY+'.unreadable',text)}catch{}
   const fresh=initial();save(fresh);return fresh;
 }
 export function save(s){localStorage.setItem(KEY,JSON.stringify(s))}

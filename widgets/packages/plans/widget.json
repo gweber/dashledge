@@ -3,7 +3,7 @@
   "id": "plans",
   "title": "AI Plan Monitor",
   "description": "Claude and Codex subscription limits, remaining allowance and local reset times.",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "category": "AI & development",
   "platforms": ["macos"],
   "icon": "view/icon.svg",
@@ -41,6 +41,13 @@
       "type": "names",
       "for": "accounts",
       "maxLength": 48
+    },
+    {
+      "id": "weekDial",
+      "label": "Week dial",
+      "type": "toggle",
+      "default": true,
+      "help": "Show the weekly allowance as a dial with a mark for how much of the week is left."
     },
     {
       "id": "providerColors",

@@ -9,7 +9,7 @@ import vm from 'node:vm';
 
 // The view's model is a classic script (views load it with <script>); run it the same way.
 vm.runInThisContext(readFileSync(new URL('../widgets/packages/plans/view/plan-model.js',import.meta.url),'utf8'));
-const {accountOptions,accountStatus,badges,pace,paceText,primaryWindow,visibleAccounts,windowCaption,windowState}=globalThis.planModel;
+const {accountOptions,accountStatus,badges,pace,paceText,position,positionText,primaryWindow,visibleAccounts,weekWindow,windowCaption,windowState}=globalThis.planModel;
 
 test('Codex uses reported windows and preserves a genuine zero',()=>{
   assert.deepEqual(codexWindows({codex:{primary:{usedPercent:0,windowDurationMins:10080,resetsAt:123}},extra:{limitName:'Extra',primary:{usedPercent:67,windowDurationMins:300},secondary:{usedPercent:null}}}),[
@@ -177,8 +177,23 @@ test('accounts are offered to settings with the status the tile shows',()=>{
 test('the tile draws in the placement’s colors and keeps provider colors as a choice',()=>{
   const css=readFileSync(new URL('../widgets/packages/plans/view/style.css',import.meta.url),'utf8');
   assert.match(css,/--fg:var\(--text,/);
-  assert.match(css,/\.pm-account\{\s*--ink:var\(--accent,/);
+  assert.match(css,/\.pm-account\{[^}]*--ink:var\(--accent,/);
   // A provider's own color applies only under the setting, or the Highlight picker would change nothing.
   for(const color of ['#ffae86','#8ecfff'])for(const line of css.split('\n').filter(l=>l.includes(color)))
     assert.ok(line.startsWith('.pm-widget[data-provider-colors=true]'),line);
+});
+test('the week dial compares what is left with how much of the week is left',()=>{
+  const now=Date.UTC(2026,0,1),day=86400000;
+  const five={label:'5-hour',used:60,reset:now+3600000,minutes:300},week={label:'Weekly',used:24,reset:now+3.5*day,minutes:10080},opus={label:'Opus weekly',used:90,reset:now+day,minutes:10080};
+  assert.equal(weekWindow([five,opus,week],now),week,'the account-wide week comes before a tighter model');
+  assert.equal(weekWindow([five,opus],now),opus);
+  assert.equal(weekWindow([five],now),null);
+  assert.equal(weekWindow([{...week,reset:now-1}],now),null,'a week past its reset has no place in it');
+  assert.equal(weekWindow([{...week,reset:null}],now),null);
+  assert.deepEqual(position(week,now),{time:50,left:76,spare:26});
+  assert.equal(positionText(position(week,now)),'50% of the week left · 26% to spare');
+  assert.equal(positionText(position({...week,used:80},now)),'50% of the week left · 30% over pace');
+  assert.equal(positionText(position({...week,used:49},now)),'50% of the week left · right on pace');
+  assert.equal(position({...week,minutes:null},now),null);
+  assert.equal(positionText(null),'');
 });

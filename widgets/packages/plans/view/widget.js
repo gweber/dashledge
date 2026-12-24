@@ -15,7 +15,7 @@
   // A reading that stops arriving for this long means the collector stopped.
   const OFFLINE_AFTER = 20000;
   let snapshot, offline = false, lastRead = 0, loading = false;
-  let prefs = {accounts: ['*'], names: {}};
+  let prefs = {accounts: ['*'], names: {}, weekDial: true};
   let drawn = '', offered = '';
 
   function el(tag, cls = '', text = '') {
@@ -47,7 +47,8 @@
     line.append(mark, text);
     return line;
   }
-  function dial(w, now) {
+  // `week` marks on the scale how much of the week is left, to read the arc against.
+  function dial(w, now, week = null) {
     const face = el('div', 'pm-dial'), scale = el('i', 'pm-scale'), arc = el('i', 'pm-arc'), center = el('span', 'pm-dial-center');
     const s = w && M.windowState(w, now);
     arc.style.setProperty('--sweep', ((s?.left ?? 0) * 2.7) + 'deg');
@@ -58,12 +59,18 @@
       value.append(el('b', '', String(s.left)), el('small', '', '%'));
       center.append(value, el('span', 'pm-dial-label', 'left'));
       face.setAttribute('role', 'img');
-      face.setAttribute('aria-label', s.left + '% left · ' + w.label);
+      face.setAttribute('aria-label', s.left + '% left · ' + w.label + (week ? ' · ' + M.positionText(week) : ''));
     } else {
       center.append(el('b', 'pm-no-reading', '—'));
       face.setAttribute('aria-hidden', 'true');
     }
     face.append(scale, arc, center);
+    if (week) {
+      const now = el('i', 'pm-now');
+      now.style.setProperty('--at', (week.time * 2.7) + 'deg');
+      now.setAttribute('aria-hidden', 'true');
+      face.append(now);
+    }
     return face;
   }
   function meter(w, now) {
@@ -79,6 +86,27 @@
     return row;
   }
 
+  function paceLine(text, warn) {
+    const line = el('span', 'pm-pace');
+    text.split(' · ').forEach((part, i, all) => line.append(el('span', '', part + (i < all.length - 1 ? ' · ' : ''))));
+    line.dataset.warn = String(warn);
+    return line;
+  }
+  // One window as a dial with its caption. A weekly one also says where it stands in the week.
+  function instrument(w, now) {
+    const box = el('div', 'pm-instrument'), caption = el('div', 'pm-summary');
+    const week = prefs.weekDial && w === M.weekWindow([w], now) ? M.position(w, now) : null;
+    box.dataset.level = M.windowState(w, now).level;
+    box.append(dial(w, now, week), caption);
+    caption.append(el('strong', 'pm-caption', w.label + ' allowance'));
+    const when = M.windowCaption(w, now);
+    if (when) caption.append(el('span', 'pm-reset', when));
+    const ahead = M.paceText(M.pace(w, now), w.reset, now), runsOut = ahead.startsWith('At this pace');
+    if (week) caption.append(paceLine(M.positionText(week), false));
+    if (ahead && (!week || runsOut)) caption.append(paceLine(ahead, runsOut));
+    return box;
+  }
+
   function accountCard(a, alias, now) {
     const card = el('section', 'pm-account'), status = M.accountStatus(a, now, context());
     card.dataset.provider = a.provider;
@@ -86,28 +114,35 @@
     card.append(identity(a, alias));
     const primary = status.reading ? M.primaryWindow(a.windows, now) : null, s = primary && M.windowState(primary, now);
     card.dataset.level = s?.level || 'none';
-    const main = el('div', 'pm-instrument'), caption = el('div', 'pm-summary');
-    main.append(dial(primary, now));
+    const main = el('div', 'pm-instruments');
+    // The week gets a dial of its own when another window is the tightest.
+    const week = primary && prefs.weekDial ? M.weekWindow(a.windows, now) : null, second = week !== primary ? week : null;
     if (primary) {
-      caption.append(el('strong', 'pm-caption', primary.label + ' allowance'));
-      const when = M.windowCaption(primary, now);
-      if (when) caption.append(el('span', 'pm-reset', when));
-      const ahead = M.paceText(M.pace(primary, now), primary.reset, now);
-      if (ahead) {
-        const line = el('span', 'pm-pace', ahead);
-        line.dataset.warn = String(ahead.startsWith('At this pace'));
-        caption.append(line);
+      main.append(instrument(primary, now));
+      if (second) {
+        const box = instrument(second, now);
+        box.classList.add('pm-week');
+        main.append(box);
+        main.dataset.dials = '2';
       }
     } else {
+      const box = el('div', 'pm-instrument'), caption = el('div', 'pm-summary');
+      box.append(dial(null, now), caption);
+      main.append(box);
       caption.append(el('strong', 'pm-caption', status.title));
       if (status.detail) caption.append(el('span', 'pm-reset pm-guidance', status.detail));
     }
-    main.append(caption);
     card.append(main);
     const others = primary ? a.windows.filter(w => w !== primary && M.windowState(w, now)) : [];
     if (others.length) {
       const meters = el('div', 'pm-meters');
-      for (const w of others.slice(0, 3)) meters.append(meter(w, now));
+      for (const w of others.slice(0, 3)) {
+        const row = meter(w, now);
+        // Shown only where the tile has no room for the week's dial.
+        if (w === second) row.classList.add('pm-week-meter');
+        meters.append(row);
+      }
+      meters.dataset.only = String(others.length === 1 && others[0] === second);
       card.append(meters);
     }
     const foot = el('div', 'pm-foot');
@@ -129,7 +164,7 @@
 
   function draw() {
     const now = Date.now(), visible = M.visibleAccounts(accounts(), prefs);
-    const version = JSON.stringify([visible, prefs.names, !!snapshot, offline, Math.floor(now / 60000)]);
+    const version = JSON.stringify([visible, prefs.names, prefs.weekDial, !!snapshot, offline, Math.floor(now / 60000)]);
     if (version === drawn) return;
     drawn = version;
     // Keep the user's place in a row of accounts across live updates.
@@ -186,7 +221,7 @@
 
   host.subscribe(state => {
     const s = state.settings || {};
-    prefs = {accounts: Array.isArray(s.accounts) ? s.accounts : ['*'], names: s.names && typeof s.names === 'object' ? s.names : {}};
+    prefs = {accounts: Array.isArray(s.accounts) ? s.accounts : ['*'], names: s.names && typeof s.names === 'object' ? s.names : {}, weekDial: s.weekDial !== false};
     // Dials and meters follow the placement's Highlight color unless it keeps the providers' own.
     box.dataset.providerColors = String(s.providerColors === true);
     draw();

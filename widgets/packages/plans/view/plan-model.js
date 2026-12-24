@@ -3,7 +3,7 @@
 (function (root) {
 "use strict";
 
-const LOW = 25, CRITICAL = 10;
+const LOW = 25, CRITICAL = 10, WEEK = 10080;
 // A reading older than this is called out even if the collector didn't flag it.
 const OLD_READING = 10 * 60000;
 
@@ -61,6 +61,29 @@ function paceText(p, reset, now) {
   if (!p) return '';
   if (p.outAt && p.outAt < reset) return 'At this pace, runs out in ' + until(p.outAt, now);
   return 'On pace for ' + Math.min(p.projected, 100) + '% used by reset';
+}
+
+/** The account's weekly window, if its provider reports one with a reset: "Weekly" first, else the tightest. */
+function weekWindow(windows, now) {
+  const weekly = (windows || []).filter(w => w.minutes === WEEK && w.reset > now && windowState(w, now));
+  return weekly.find(w => w.label === 'Weekly') || primaryWindow(weekly, now);
+}
+
+/**
+ * How the allowance left compares with the time left in the window, both in whole percent.
+ * `spare` is the difference: positive when more allowance than time is left.
+ */
+function position(w, now) {
+  const s = windowState(w, now);
+  if (!s || !w.minutes || !w.reset || w.reset <= now) return null;
+  const time = Math.max(0, Math.min(100, Math.round((w.reset - now) / (w.minutes * 600))));
+  return {time, left: s.left, spare: s.left - time};
+}
+
+function positionText(p) {
+  if (!p) return '';
+  const verdict = Math.abs(p.spare) < 3 ? 'right on pace' : p.spare > 0 ? p.spare + '% to spare' : -p.spare + '% over pace';
+  return p.time + '% of the week left · ' + verdict;
 }
 
 /** The line under the dial for a window. */
@@ -124,5 +147,5 @@ function accountOptions(all, now, context) {
   });
 }
 
-root.planModel = {LOW, CRITICAL, OLD_READING, remaining, windowState, primaryWindow, pace, until, ago, paceText, windowCaption, titles, accountStatus, visibleAccounts, badges, accountOptions};
+root.planModel = {LOW, CRITICAL, OLD_READING, remaining, windowState, primaryWindow, weekWindow, position, positionText, pace, until, ago, paceText, windowCaption, titles, accountStatus, visibleAccounts, badges, accountOptions};
 })(globalThis);

@@ -12,7 +12,7 @@ html,body{height:100%;margin:0;background:#0b1019}
 
 /* One account */
 .pm-widget .pm-account{
-  --ink:var(--accent,#f88d4f);--level:var(--ink);
+  container:account/inline-size;--ink:var(--accent,#f88d4f);--level:var(--ink);
   display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:clamp(5px,1.5cqh,12px);
   min-width:0;min-height:0;padding:clamp(10px,3.3cqh,28px);overflow:hidden;
   color:var(--fg);text-align:left;scroll-snap-align:start;line-height:1.17
@@ -21,8 +21,9 @@ html,body{height:100%;margin:0;background:#0b1019}
 .pm-widget[data-provider-colors=true] .pm-account{--ink:#ffae86}
 .pm-widget[data-provider-colors=true] .pm-account[data-provider=Codex]{--ink:#8ecfff}
 /* Low allowances change color so they read from across the desk. */
-.pm-account[data-level=low]{--level:#ffc94d}
-.pm-account[data-level=critical],.pm-account[data-level=out]{--level:#ff6f6f}
+.pm-instrument[data-level=low]{--level:#ffc94d}
+.pm-instrument[data-level=critical],.pm-instrument[data-level=out]{--level:#ff6f6f}
+.pm-instrument[data-level=ok]{--level:var(--ink)}
 
 .pm-identity{display:flex;align-items:center;gap:clamp(10px,1cqw,20px);min-width:0}
 .pm-mark{flex:none;display:grid;place-items:center;width:clamp(36px,9cqh,68px);aspect-ratio:1;border-radius:26%;background:#fff7ee;box-shadow:0 2px 12px #0003}
@@ -33,11 +34,16 @@ html,body{height:100%;margin:0;background:#0b1019}
 .pm-plan{flex:none;padding:.12em .5em;border-radius:999px;border:1px solid color-mix(in srgb,var(--ink) 55%,transparent);color:var(--ink);font-size:clamp(11px,2.2cqh,17px);font-weight:650;letter-spacing:.02em}
 .pm-alias{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--sub);font-size:clamp(13px,2.6cqh,20px)}
 
-.pm-instrument{display:flex;flex:1;min-height:0;flex-direction:column;align-items:center;justify-content:center;gap:clamp(2px,1cqh,8px)}
+/* The tightest window's dial and, where an account is wide enough, the week's beside it. */
+.pm-instruments{display:flex;flex:1;min-height:0;align-items:stretch;justify-content:center;gap:clamp(12px,2cqw,40px)}
+.pm-instrument{display:flex;flex:1 1 0;min-width:0;min-height:0;flex-direction:column;align-items:center;justify-content:center;gap:clamp(2px,1cqh,8px)}
 .pm-dial{flex:0 1 auto;position:relative;height:clamp(70px,34cqh,245px);max-height:68%;min-height:0;aspect-ratio:1;max-width:100%;display:grid;place-items:center}
 .pm-arc,.pm-scale{position:absolute;inset:0;border-radius:50%;pointer-events:none}
 .pm-arc{inset:8%;background:conic-gradient(from 225deg,var(--level) 0 var(--sweep),#ffffff24 var(--sweep) 270deg,transparent 270deg);mask:radial-gradient(farthest-side,transparent calc(100% - 9%),black 91%)}
 .pm-scale{background:repeating-conic-gradient(from 225deg,#ffffff76 0 1deg,transparent 1deg 9deg);mask:conic-gradient(from 225deg,black 0 271deg,transparent 271deg),radial-gradient(farthest-side,transparent 95%,black 95%);mask-composite:intersect}
+/* How much of the week is left: allowance reaching past this mark is ahead of the week. */
+.pm-now{position:absolute;inset:3%;pointer-events:none;transform:rotate(calc(225deg + var(--at)))}
+.pm-now::before{content:"";position:absolute;left:50%;top:0;width:clamp(3px,.7cqh,6px);height:16%;margin-left:calc(clamp(3px,.7cqh,6px)/-2);border-radius:9px;background:var(--fg);box-shadow:0 0 0 2px #0b1019}
 @media (prefers-reduced-motion:no-preference){.pm-arc{transition:background .6s}}
 .pm-dial-center{display:grid;justify-items:center;place-content:center;line-height:1}
 /* Room for "100" so the dial's center never shifts as the reading changes. */
@@ -51,6 +57,8 @@ html,body{height:100%;margin:0;background:#0b1019}
 .pm-reset{color:var(--sub);font-size:clamp(13px,2.8cqh,21px);line-height:1.22;text-wrap:balance}
 .pm-guidance{color:var(--soft);overflow-wrap:anywhere}
 .pm-pace{color:var(--dim);font-size:clamp(12px,2.5cqh,19px);line-height:1.2;text-wrap:balance}
+/* A narrow caption breaks between its two facts, not inside one. */
+.pm-pace span{display:inline-block;white-space:pre}
 .pm-pace[data-warn=true]{color:#ffc94d}
 
 .pm-meters{display:grid;gap:clamp(6px,1.8cqh,16px)}
@@ -72,11 +80,21 @@ html,body{height:100%;margin:0;background:#0b1019}
 .pm-empty{display:grid;place-content:center;gap:8px;text-align:center;color:var(--sub);font-size:clamp(14px,3cqh,22px)}
 .pm-empty strong{color:var(--fg);font-size:clamp(17px,4cqh,30px)}
 
+/* The week's dial needs room beside the first one; without it the week is a meter. */
+.pm-week{display:none}
+@container(min-height:341px){@container account (min-width:480px){
+  .pm-week{display:flex}.pm-week-meter,.pm-meters[data-only=true]{display:none}
+  /* One line of dials, centered as a whole, so a longer caption can't lift one above the other. */
+  .pm-instruments[data-dials="2"]{flex-wrap:wrap;align-content:center;align-items:flex-start}
+  .pm-instruments[data-dials="2"] .pm-dial{height:min(clamp(70px,34cqh,245px),38cqw)}
+}}
+
 /* One account on a wide tile: the dial on the left, its detail on the right. */
 @container(min-width:850px) and (min-height:300px){
   .pm-widget[data-single=true] .pm-account{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr auto auto;column-gap:5cqw}
-  .pm-widget[data-single=true] .pm-instrument{grid-column:1;grid-row:1/5}.pm-widget[data-single=true] .pm-dial{height:53cqh}
-  .pm-widget[data-single=true] .pm-value{font-size:15cqh}
+  .pm-widget[data-single=true] .pm-instruments{grid-column:1;grid-row:1/5}.pm-widget[data-single=true] .pm-dial{height:53cqh}
+  .pm-widget[data-single=true] .pm-instruments[data-dials="2"] .pm-dial{height:min(53cqh,20cqw)}
+  .pm-widget[data-single=true] .pm-value{font-size:15cqh}.pm-widget[data-single=true] .pm-instruments[data-dials="2"] .pm-value{font-size:min(15cqh,5.4cqw)}
   .pm-widget[data-single=true] .pm-identity,.pm-widget[data-single=true] .pm-meters,.pm-widget[data-single=true] .pm-foot,.pm-widget[data-single=true] .pm-stale{grid-column:2}
   .pm-widget[data-single=true] .pm-meters{align-content:center}
 }

@@ -40,6 +40,18 @@ declare namespace DashledgeView {
     primary: string;
     /** The user's highlight color; also set as `--accent`. */
     accent: string;
+    /** The theme's ID, such as `midnight`; `dashledge` is the standard look. Also `data-theme` on the root element. Like everything below, missing in Dashledge 0.46.0 and earlier. */
+    id?: string;
+    name?: string;
+    /** The theme's surfaces. With any theme but `dashledge` they are also set as `--theme-bg`, `--theme-surface`, `--theme-line` and `--theme-track`: name your own shade as the fallback, `var(--theme-bg, #0b1019)`. */
+    background?: string;
+    surface?: string;
+    line?: string;
+    track?: string;
+    /** Corner radius in CSS pixels; also set as `--theme-radius`. */
+    radius?: number;
+    /** A CSS font-family list of system fonts; also set as `--theme-font`. */
+    font?: string;
   }
 
   interface State {

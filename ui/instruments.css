@@ -1,7 +1,10 @@
-.dashboard{--fg:var(--primary);--lime:var(--highlight);--sub:color-mix(in srgb,var(--primary) 62%,#343a38);color:var(--fg);background:#0c0e0e;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}
+.dashboard{--fg:var(--primary);--lime:var(--highlight);--sub:color-mix(in srgb,var(--primary) 62%,var(--theme-line,#343a38));color:var(--fg);background:var(--theme-bg,#0c0e0e);font-family:var(--theme-font,-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif)}
+/* The theme's surfaces (ui/themes.js). Each fallback is Dashledge's own look, which sets none. */
+.dashboard,.dashboard .tile[data-theme]{--bg:var(--theme-bg,#101317);--panel:var(--theme-surface,#191e24);--border:var(--theme-line,#323941)}
 /* A placement with its own colors (ui/placement-colors.js) re-derives them on its tile. */
-.dashboard .tile[data-colors]{--fg:var(--primary);--lime:var(--highlight);--sub:color-mix(in srgb,var(--primary) 62%,#343a38);color:var(--fg)}
-.dashboard .tile:not(.original-widget,.dmd-tile,.sp-tile,.gd-tile,.sw-tile,.slack-tile){border:1px solid #343936;border-radius:calc(15px*var(--px-scale,1));background:radial-gradient(ellipse at 100% 0,color-mix(in srgb,var(--accent) 6%,transparent),transparent 65%),#141817}
+.dashboard .tile[data-colors]{--fg:var(--primary);--lime:var(--highlight);--sub:color-mix(in srgb,var(--primary) 62%,var(--theme-line,#343a38));color:var(--fg)}
+.dashboard .tile[data-theme]{font-family:var(--theme-font,-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif)}
+.dashboard .tile:not(.original-widget,.dmd-tile,.sp-tile,.gd-tile,.sw-tile,.slack-tile){border:1px solid var(--theme-line,#343936);border-radius:calc(var(--theme-radius,15px)*var(--px-scale,1));background:radial-gradient(ellipse at 100% 0,color-mix(in srgb,var(--accent) 6%,transparent),transparent 65%),var(--theme-surface,#141817)}
 .dashboard .instrument{container-type:size;gap:clamp(calc(8px*var(--px-scale,1)),2vh,calc(18px*var(--px-scale,1)));padding:clamp(calc(12px*var(--px-scale,1)),1vw,calc(28px*var(--px-scale,1)));font-variant-numeric:tabular-nums}
 .instrument-head{display:flex;align-items:center;gap:calc(9px*var(--px-scale,1));padding-bottom:clamp(calc(5px*var(--px-scale,1)),1.2cqh,calc(12px*var(--px-scale,1)));border-bottom:1px solid #ffffff20;flex:none}
 .instrument-head .admin-icon{width:clamp(calc(17px*var(--px-scale,1)),4.8cqw,calc(32px*var(--px-scale,1)));height:auto;color:var(--accent)}

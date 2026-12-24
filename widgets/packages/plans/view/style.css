@@ -1,12 +1,12 @@
 /* Account instruments use the actual Edge viewport and collapse independently in a tile. */
-html,body{height:100%;margin:0;background:#0b1019}
+html,body{height:100%;margin:0;background:var(--theme-bg,#0b1019)}
 /* --text and --accent are this placement's colors, else the app's (Appearance). Quieter text
    is the same color mixed into the background, so a chosen text color reaches every line. */
 .pm-widget{
-  --fg:var(--text,#edf0e6);--soft:color-mix(in srgb,var(--fg) 90%,#0b1019);--sub:color-mix(in srgb,var(--fg) 80%,#0b1019);--dim:color-mix(in srgb,var(--fg) 68%,#0b1019);
+  --fg:var(--text,#edf0e6);--soft:color-mix(in srgb,var(--fg) 90%,var(--theme-bg,#0b1019));--sub:color-mix(in srgb,var(--fg) 80%,var(--theme-bg,#0b1019));--dim:color-mix(in srgb,var(--fg) 68%,var(--theme-bg,#0b1019));
   box-sizing:border-box;height:100%;container-type:size;display:flex;flex-direction:column;align-items:stretch;gap:clamp(6px,2cqh,16px);
   padding:clamp(8px,2.5cqh,22px) clamp(12px,2cqw,48px);overflow:hidden;
-  border:0;border-radius:0;box-shadow:none;background:#0b1019;color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,sans-serif;font-variant-numeric:tabular-nums
+  border:0;border-radius:0;box-shadow:none;background:var(--theme-bg,#0b1019);color:var(--fg);font-family:var(--theme-font,-apple-system,BlinkMacSystemFont,sans-serif);font-variant-numeric:tabular-nums
 }
 .pm-accounts{display:grid;flex:1;min-height:0;grid-auto-flow:column;grid-auto-columns:minmax(min(100%,clamp(255px,23cqw,550px)),1fr);gap:clamp(8px,1.2cqw,26px);overflow:auto;scroll-snap-type:x proximity}
 
@@ -45,7 +45,7 @@ html,body{height:100%;margin:0;background:#0b1019}
 .pm-scale{background:repeating-conic-gradient(from 225deg,#ffffff76 0 1deg,transparent 1deg 9deg);mask:conic-gradient(from 225deg,black 0 271deg,transparent 271deg),radial-gradient(farthest-side,transparent 95%,black 95%);mask-composite:intersect}
 /* How much of the week is left: allowance reaching past this mark is ahead of the week. */
 .pm-now{position:absolute;inset:3%;pointer-events:none;transform:rotate(calc(225deg + var(--at)))}
-.pm-now::before{content:"";position:absolute;left:50%;top:0;width:clamp(3px,.7cqh,6px);height:16%;margin-left:calc(clamp(3px,.7cqh,6px)/-2);border-radius:9px;background:var(--fg);box-shadow:0 0 0 2px #0b1019}
+.pm-now::before{content:"";position:absolute;left:50%;top:0;width:clamp(3px,.7cqh,6px);height:16%;margin-left:calc(clamp(3px,.7cqh,6px)/-2);border-radius:9px;background:var(--fg);box-shadow:0 0 0 2px var(--theme-bg,#0b1019)}
 @media (prefers-reduced-motion:no-preference){.pm-arc{transition:background .6s}}
 .pm-dial-center{display:grid;justify-items:center;place-content:center;line-height:1}
 /* Room for "100" so the dial's center never shifts as the reading changes. */

@@ -4,16 +4,17 @@
    reference canvas's physical size when the view renders at the native viewport. */
 :root{
   --dl-scale:var(--px-scale,1);
-  --dl-bg:#0c0e0e;
-  --dl-panel:#141817;
-  --dl-border:#343936;
+  --dl-bg:var(--theme-bg,#0c0e0e);
+  --dl-panel:var(--theme-surface,#141817);
+  --dl-border:var(--theme-line,#343936);
   --dl-text:var(--text,#edf0e6);
-  --dl-sub:color-mix(in srgb,var(--dl-text) 62%,#343a38);
+  --dl-sub:color-mix(in srgb,var(--dl-text) 62%,var(--theme-line,#343a38));
   --dl-accent:var(--accent,#f88d4f);
+  --dl-track:var(--theme-track,#242a2a);
   --dl-danger:#ff8f80;
-  --dl-font:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
+  --dl-font:var(--theme-font,-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif);
   --dl-gap:calc(14px*var(--dl-scale));
-  --dl-radius:calc(12px*var(--dl-scale));
+  --dl-radius:calc(var(--theme-radius,12px)*var(--dl-scale));
   --dl-tap:calc(44px*var(--dl-scale));
   --dl-body:calc(22px*var(--dl-scale));
   --dl-small:calc(16px*var(--dl-scale));
@@ -28,9 +29,9 @@
 .dl-list{display:grid;margin:0;padding:0;list-style:none;overflow:auto}
 .dl-row{display:flex;align-items:center;justify-content:space-between;gap:var(--dl-gap);min-height:var(--dl-tap);border-bottom:1px solid #ffffff14;font-variant-numeric:tabular-nums}
 .dl-row>:last-child{color:var(--dl-sub);text-align:right}
-.dl-button{min-width:var(--dl-tap);min-height:var(--dl-tap);display:inline-grid;place-items:center;padding:0 .8em;border:1px solid var(--dl-border);border-radius:calc(9px*var(--dl-scale));color:inherit;background:#242a2a;font:inherit;cursor:pointer}
+.dl-button{min-width:var(--dl-tap);min-height:var(--dl-tap);display:inline-grid;place-items:center;padding:0 .8em;border:1px solid var(--dl-border);border-radius:calc(9px*var(--dl-scale));color:inherit;background:var(--dl-track);font:inherit;cursor:pointer}
 .dl-button:focus-visible{outline:2px solid var(--dl-accent);outline-offset:2px}
-.dl-button.edge-pressed,.dl-button:active{background:color-mix(in srgb,var(--dl-accent) 28%,#242a2a)}
+.dl-button.edge-pressed,.dl-button:active{background:color-mix(in srgb,var(--dl-accent) 28%,var(--dl-track))}
 .dl-button[aria-pressed=true]{border-color:var(--dl-accent);color:var(--dl-accent)}
 .dl-icon-button{padding:0}
 /* Status: loading, empty and failed are distinct. */

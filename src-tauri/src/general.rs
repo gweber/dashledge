@@ -13,6 +13,9 @@ use tauri::{Manager, WebviewWindow};
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct General {
+    /// The theme's ID (`ui/themes.js`). `primary` and `accent` hold its colors, or the
+    /// user's own on top of it.
+    pub theme: String,
     pub primary: String,
     pub accent: String,
     pub vertical: bool,
@@ -31,6 +34,7 @@ pub struct General {
 impl Default for General {
     fn default() -> Self {
         Self {
+            theme: "dashledge".into(),
             primary: "#edf0e6".into(),
             accent: "#f88d4f".into(),
             vertical: false,
@@ -48,9 +52,15 @@ impl Default for General {
 fn color(s: &str) -> bool {
     s.len() == 7 && s.starts_with('#') && s.as_bytes()[1..].iter().all(u8::is_ascii_hexdigit)
 }
+/// An ID's shape. Which themes exist is the UI's business: it shows its default for one it
+/// doesn't know, so preferences from a newer version still load.
+fn theme_id(s: &str) -> bool {
+    (1..=32).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+}
 impl General {
     fn validate(&self) -> Result<(), String> {
-        if !color(&self.primary)
+        if !theme_id(&self.theme)
+            || !color(&self.primary)
             || !color(&self.accent)
             || !(1..=240).contains(&self.focus_minutes)
             || self.display.len() > 64
@@ -233,6 +243,11 @@ mod load_tests {
         }
         std::fs::write(&file, "{\"focusMinutes\":50}").unwrap();
         assert_eq!(load(&file).unwrap().focus_minutes, 50);
+        assert_eq!(load(&file).unwrap().theme, "dashledge", "preferences from before themes");
+        std::fs::write(&file, "{\"theme\":\"midnight\"}").unwrap();
+        assert_eq!(load(&file).unwrap().theme, "midnight");
+        std::fs::write(&file, "{\"theme\":\"url(x)\"}").unwrap();
+        assert_eq!(load(&file).unwrap(), General::default());
     }
 }
 #[cfg(test)]

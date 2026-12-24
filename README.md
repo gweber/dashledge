@@ -336,7 +336,7 @@ Click the menu-bar icon to open Settings. Four tabs run across the top, with **O
 | **Connections** | Saved connections grouped by server, shared accounts such as Slack, and, on the Mac, macOS permissions. |
 | **This Mac → Display & touch** | Which screen is the EDGE, **Show on the Edge**, which touchscreen to take over, direct touch, **Test touch**, **Keep the Dock off the Edge**, **Show Window Preview**. Its map outlines what’s pinned to the Desktop in front. |
 | **Desktop** | Widgets and pages pinned to your desktop, one column per Desktop (one, **Your desktop**, on Windows and Linux): **+ Add** and **×** in each, and **⋯** to choose Desktops, show above windows or reset a position. |
-| **This Mac → Appearance** | Dashledge’s highlight and text colors, from swatches or your own. A placement can override them in its card. |
+| **This Mac → Appearance** | The theme every widget follows, and its highlight and text colors, from swatches or your own. A placement can have its own theme and colors in its card. |
 | **This Mac → Voice** | Mac only. Spoken reminders and widget speech with Kokoro, a natural voice that runs entirely on this Mac. Download the voices, pick one, set the volume and quiet hours. Nothing is spoken until you install the voices, and nothing said is sent anywhere. |
 | **Overview** | Anything that needs you, each with the button that fixes it. The button shows a count when something does. |
 | **Dashledge menu → Updates & about** | Automatic updates, **Check for updates** with a progress bar, **Open at Login** (**Start with Windows**, **Start at Login** on Linux), version and project links. The tray menu has the same switch. |

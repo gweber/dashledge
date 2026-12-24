@@ -15,7 +15,8 @@
   if (host === window) return;
   const send = message => host.postMessage({dashledge: 1, ...message}, '*');
   let state = {instanceID: '', touchMode: false, displayName: '',
-    theme: {mode: 'dark', primary: '#edf0e6', accent: '#f88d4f'}};
+    theme: {mode: 'dark', id: 'dashledge', name: 'Dashledge', primary: '#edf0e6', accent: '#f88d4f',
+      background: '#0c0e0e', surface: '#141817', line: '#343936', track: '#242a2a', radius: 15, font: '-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif'}};
   const subscribers = new Set(), pending = new Map(), dataListeners = new Set(), metricListeners = new Set(), refreshListeners = new Set();
   let latest = null, metrics = null, metricsWanted = false;
   let nextId = 1;
@@ -31,6 +32,14 @@
     const root = document.documentElement;
     root.style.setProperty('--text', state.theme.primary);
     root.style.setProperty('--accent', state.theme.accent);
+    // The surfaces of a theme the user chose. Dashledge's own look sets none, so a view keeps
+    // the shades it names as fallbacks: var(--theme-bg, #0b1019). The UI kit reads these too.
+    const t = state.theme, chosen = t.id && t.id !== 'dashledge';
+    for (const [name, value] of [['--theme-bg', t.background], ['--theme-surface', t.surface], ['--theme-line', t.line],
+      ['--theme-track', t.track], ['--theme-radius', t.radius + 'px'], ['--theme-font', t.font]]) {
+      root.style.setProperty(name, chosen ? value : ''); // '' removes it
+    }
+    root.dataset.theme = t.id || 'dashledge';
     root.style.setProperty('--px-scale', String(pxScale()));
     root.dataset.viewport = state.viewport || 'reference';
   }

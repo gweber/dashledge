@@ -9,11 +9,11 @@
    with a palette of their own (Run-DMD, Spotify and Apple Music, Mail & Calendar, Slack, Photos,
    Market Watch, Shortcuts) keep theirs. */
 .dashboard .tile-grid.has-wallpaper:not([data-wallpaper-tiles=solid])>article.tile:not(.dmd-tile,.sp-tile,.gd-tile,.sw-tile,.slack-tile,.ph-widget,.market-watch,.sc-widget) {
-  background:rgb(16 19 18/var(--tile-alpha,1));border-color:rgb(255 255 255/.12)}
+  background:color-mix(in srgb,var(--theme-surface,#101312) var(--tile-share,100%),transparent);border-color:rgb(255 255 255/.12)}
 /* A rule of its own: an engine without :has() drops only this one, not the rule above
    (WebKitGTK on Linux, WebView2 on Windows, WebKit on the Mac all read this file). */
 .dashboard .tile-grid.has-wallpaper:not([data-wallpaper-tiles=solid])>article.tile.instrument:has(>.sysw) {
-  background:rgb(16 19 18/var(--tile-alpha,1));border-color:rgb(255 255 255/.12)}
+  background:color-mix(in srgb,var(--theme-surface,#101312) var(--tile-share,100%),transparent);border-color:rgb(255 255 255/.12)}
 /* The page selector's card shows the page's wallpaper behind its map. */
 .page-card-map.has-wallpaper {background:var(--wallpaper) center/cover no-repeat #0c0f12}
 .page-card-map.has-wallpaper i {border-color:transparent;background-color:#0c0f12b0}

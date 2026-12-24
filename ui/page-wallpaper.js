@@ -31,12 +31,13 @@ export function applyWallpaper(node, page) {
   const w = pageWallpaper(page);
   node.classList.toggle('has-wallpaper', !!w);
   if (!w) {
-    for (const name of ['--wallpaper', '--wallpaper-dim', '--tile-alpha']) node.style.removeProperty(name);
+    for (const name of ['--wallpaper', '--wallpaper-dim', '--tile-alpha', '--tile-share']) node.style.removeProperty(name);
     delete node.dataset.wallpaperTiles;
     return;
   }
   node.style.setProperty('--wallpaper', 'url("' + wallpaperUrl(w.image) + '")');
   node.style.setProperty('--wallpaper-dim', String(w.dim));
   node.style.setProperty('--tile-alpha', String(tileAlpha(w.tiles)));
+  node.style.setProperty('--tile-share', Math.round(tileAlpha(w.tiles) * 100) + '%');
   node.dataset.wallpaperTiles = w.tiles;
 }

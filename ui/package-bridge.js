@@ -6,7 +6,7 @@ import {el, invoke} from './common.js';
 import {general, onGeneral} from './general.js';
 import {openTouchKeyboard} from './search-keyboard.js';
 import {settingValues} from './package-settings.js';
-import {placementColors} from './placement-colors.js';
+import {placementTheme} from './placement-colors.js';
 import {cleanOptions, onRefreshRequest, storeChoices} from './package-choices.js';
 import {openSettingsAt} from './settings-route.js';
 import * as webViews from './web-views.js';
@@ -35,8 +35,8 @@ export function packageState(entry) {
     // 'native' when the widget fills the display at its real size; 'reference' in a
     // split page's 1920 × 540 canvas.
     viewport: entry.native ? 'native' : 'reference',
-    // General colors, or this placement's own when it overrides them.
-    theme: {mode: 'dark', ...placementColors({colors: entry.colors}, prefs)},
+    // The app's theme and colors, or this placement's own when it overrides them.
+    theme: {mode: 'dark', ...placementTheme({colors: entry.colors}, prefs)},
     // The capabilities the manifest declares, and this placement's settings.
     permissions: [...(entry.permissions || [])],
     // A web view's address is the user's, and may carry a token: the view gets its host

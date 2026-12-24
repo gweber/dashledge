@@ -1,6 +1,8 @@
 // Per-placement colors. Settings › Appearance chooses the text and highlight colors every
 // widget follows; a placement may override either for itself, saved on its slot as
-// `colors: {primary?, accent?}`. A missing value keeps following Appearance.
+// `colors: {theme?, primary?, accent?}`. A missing value keeps following Appearance, or the
+// placement's own theme when it has one (ui/themes.js).
+import {isTheme, themeOf, applyTheme, clearTheme} from './themes.js';
 const HEX = /^#[0-9a-f]{6}$/i;
 const clean = value => typeof value === 'string' && HEX.test(value) ? value.toLowerCase() : null;
 
@@ -40,19 +42,28 @@ export function colorKeys(kind, {slack = false, custom = null, bundled = null} =
 // The override to save: only valid colors that differ from Appearance.
 export function placementOverride(colors, general = {}) {
   const out = {};
+  if (isTheme(colors?.theme)) out.theme = colors.theme;
+  const follows = out.theme ? themeOf(out.theme) : general;
   for (const key of ['primary', 'accent']) {
     const value = clean(colors?.[key]);
-    if (value && value !== clean(general[key])) out[key] = value;
+    if (value && value !== clean(follows[key])) out[key] = value;
   }
   return Object.keys(out).length ? out : null;
 }
 
 // The colors a placement shows: its override, else Appearance.
 export function placementColors(slot, general = {}) {
+  const own = isTheme(slot?.colors?.theme) ? themeOf(slot.colors.theme) : null;
+  const follows = own || general;
   return {
-    primary: clean(slot?.colors?.primary) || general.primary || '#edf0e6',
-    accent: clean(slot?.colors?.accent) || general.accent || '#f88d4f',
+    primary: clean(slot?.colors?.primary) || follows.primary || '#edf0e6',
+    accent: clean(slot?.colors?.accent) || follows.accent || '#f88d4f',
   };
+}
+// Everything a view gets as `state.theme`: those colors and the surfaces they sit on.
+export function placementTheme(slot, general = {}) {
+  const {id, name, background, surface, line, track, radius, font} = themeOf(isTheme(slot?.colors?.theme) ? slot.colors.theme : general.theme);
+  return {id, name, ...placementColors(slot, general), background, surface, line, track, radius, font};
 }
 
 // Curated choices for the placement panel. `null` follows Appearance.
@@ -86,7 +97,11 @@ export function readPreview(raw = localStorage.getItem(PREVIEW_KEY), now = Date.
 // setting them on the tile scopes the colors to it; without an override the tile
 // inherits the dashboard's Appearance colors.
 export function applyTileColors(box, slot) {
-  const primary = clean(slot?.colors?.primary), accent = clean(slot?.colors?.accent);
+  const own = isTheme(slot?.colors?.theme) ? themeOf(slot.colors.theme) : null;
+  const primary = clean(slot?.colors?.primary) || own?.primary, accent = clean(slot?.colors?.accent) || own?.accent;
+  if (own) applyTheme(box, own.id, {scoped: true});
+  else clearTheme(box);
+  box.toggleAttribute('data-theme', !!own);
   for (const [name, value] of [['--primary', primary], ['--highlight', accent]]) {
     if (value) box.style.setProperty(name, value);
     else box.style.removeProperty(name);

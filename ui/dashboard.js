@@ -25,6 +25,7 @@ import {applyWallpaper,wallpaperIds} from './page-wallpaper.js';
 import {desktopParams,desktopTarget,MISSING} from './desktop-host.js';
 import {TOUCH_TEST_KEY,TOUCH_RESULT_KEY,readRequest,placeTarget,judge} from './touch-test.js';
 import {onMac,thisComputer} from './platform.js';
+import {applyTheme} from './themes.js';
 import {untilNextSecond,patchChildren} from './tile-draw.js';
 import {waitingHandoff,handoffTitle} from './upgrade-handoff.js';
 // Where the page selector's Edit button opens Settings. index.html says Mac; other systems
@@ -373,6 +374,7 @@ function touchTest(request){
 window.addEventListener('storage',e=>{if(e.key===TOUCH_TEST_KEY){const request=readRequest(e.newValue);if(request)touchTest(request)}});
 function applyPreferences(settings){
   prefs=settings;
+  applyTheme(document.body,prefs.theme);
   document.body.style.setProperty('--primary',prefs.primary);
   document.body.style.setProperty('--highlight',prefs.accent);
   document.body.classList.toggle('vertical',prefs.vertical);

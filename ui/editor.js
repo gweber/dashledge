@@ -13,7 +13,8 @@ import {packageFacts, permissionSummary} from './package-manifest.js';
 import {settingsForm,settingValues} from './package-settings.js';
 import {savedDefaults,defaultValues,differences,setDefaults,applyEverywhere} from './setting-defaults.js';
 import {reorderDrag} from './reorder-drag.js';
-import {HIGHLIGHTS,TEXTS,followsColors,colorKeys,placementOverride,writePreview,clearPreview,rebaseDraft} from './placement-colors.js';
+import {HIGHLIGHTS,TEXTS,placementColors,followsColors,colorKeys,placementOverride,writePreview,clearPreview,rebaseDraft} from './placement-colors.js';
+import {THEMES,isTheme,themeOf} from './themes.js';
 import {connectionLabel} from './display-name.js';
 import {commandBlocks,usesThisMac} from './setup-commands.js';
 import {snmpAddress,typedSnmpAddress,snmpFields,SNMP_LEVELS,SNMP_AUTH,SNMP_PRIVACY} from './snmp-address.js';
@@ -438,7 +439,7 @@ function placementPanel(p,i,s,assign,vertical){
   const own=custom?.apiVersion===2?custom:packageInfo.get(s.kind),pkg=own?.settings?.length?own:null;
   if(!colors&&!pkg){discardDraft();return box}
   // What the slot holds now; the draft keeps the snapshot it started from as its base.
-  const savedValues=slot=>({colors:{primary:slot.colors?.primary||null,accent:slot.colors?.accent||null},
+  const savedValues=slot=>({colors:{theme:isTheme(slot.colors?.theme)?slot.colors.theme:null,primary:slot.colors?.primary||null,accent:slot.colors?.accent||null},
     packageSettings:pkg?settingValues(pkg.settings,slot.packageSettings):null});
   if(placementDraft?.slot!==s.id||placementDraft.kind!==s.kind){
     discardDraft();
@@ -485,8 +486,8 @@ function placementPanel(p,i,s,assign,vertical){
   function drawBar(){
     const changed=dirty();bar.classList.toggle('dirty',changed);bar.replaceChildren();
     if(changed)bar.append(el('span','bar-note','Previewing on the Edge · not saved'),button('Discard',()=>{discardDraft();render()}),button('Save',save,'primary'));
-    else if(colors&&placementOverride(s.colors,gen))bar.append(el('span','bar-note','This placement has its own colors.'),button('Use app colors',()=>persist({colors:null})));
-    else bar.append(el('span','bar-note',colors?'Follows the app colors in Appearance. Changes preview on the Edge.':'Changes preview on the Edge.'));
+    else if(colors&&placementOverride(s.colors,gen))bar.append(el('span','bar-note','This placement has its own look.'),button('Use app theme',()=>persist({colors:null})));
+    else bar.append(el('span','bar-note',colors?'Follows the app theme in Appearance. Changes preview on the Edge.':'Changes preview on the Edge.'));
   }
   if(colors){
     const swatches=(title,key,choices)=>{
@@ -495,8 +496,13 @@ function placementPanel(p,i,s,assign,vertical){
       const pick=value=>{draft.colors[key]=value;update()};
       for(const [choice,value] of [['App color',null],...choices]){
         const b=button('',()=>{last[key]='swatch';pick(value)},'swatch-choice');
-        b.setAttribute('role','radio');b.style.setProperty('--swatch',value||gen[key]);
-        b.setAttribute('aria-label',value?choice+' '+value:'App color '+gen[key]);b.title=b.getAttribute('aria-label');
+        b.setAttribute('role','radio');
+        // The first swatch follows the app, or this placement's own theme while it has one.
+        paints.push(()=>{
+          const follow=placementColors({colors:{theme:draft.colors.theme}},gen)[key];
+          b.style.setProperty('--swatch',value||follow);
+          b.setAttribute('aria-label',value?choice+' '+value:(draft.colors.theme?'Theme color ':'App color ')+follow);b.title=b.getAttribute('aria-label');
+        });
         if(key==='accent'){if(!value)b.append(el('span','auto','AUTO'))}
         else b.append(el('span','aa','Aa'),el('span','',choice));
         paints.push(()=>b.setAttribute('aria-checked',String((draft.colors[key]||null)===value)));
@@ -513,13 +519,19 @@ function placementPanel(p,i,s,assign,vertical){
         const value=draft.colors[key],mine=!!value&&!choices.some(([,c])=>c===value);
         own.classList.toggle('checked',mine);
         if(mine)own.style.setProperty('--swatch',value);else own.style.removeProperty('--swatch');
-        if(document.activeElement!==picker)picker.value=value||gen[key];
+        if(document.activeElement!==picker)picker.value=value||placementColors({colors:{theme:draft.colors.theme}},gen)[key];
       });
       list.append(own);
       return list;
     };
     // Only the colors this widget shows: a text-only tile has no Highlight to choose.
     const keys=colorKeys(s.kind,{slack:!!slackWidgets[s.kind],custom,bundled:packageInfo.get(s.kind)}),rows=[];
+    // A theme of its own, or the app's. It resets this placement's colors to the theme's.
+    const themed=select([['','App theme · '+themeOf(gen.theme).name],...THEMES.map(t=>[t.id,t.name])],draft.colors.theme||'',id=>{
+      Object.assign(draft.colors,{theme:id||null,primary:null,accent:null});update();
+    });
+    themed.setAttribute('aria-label','Theme');paints.push(()=>{themed.value=draft.colors.theme||''});
+    rows.push(el('span','placement-label','Theme'),themed);
     if(keys.includes('accent'))rows.push(el('span','placement-label','Highlight'),swatches('Highlight','accent',HIGHLIGHTS));
     if(keys.includes('primary'))rows.push(el('span','placement-label','Text'),swatches('Text','primary',TEXTS));
     drafted.append(group('Color',...rows));
@@ -2328,15 +2340,34 @@ function displayTab(){
   const poll=setInterval(()=>{if(!hero.isConnected){clearInterval(poll);return}refresh()},3000);
   cleanupTab=()=>clearInterval(poll);
 }
-// Appearance: the text and highlight colors every placement follows unless it has its
+// The theme cards: each draws a small page in its theme. Choosing one also takes its text
+// and highlight colors, which the panels below can then change.
+function themeCards(current){
+  const list=el('div','theme-cards');
+  list.setAttribute('role','radiogroup');list.setAttribute('aria-label','Theme');
+  for(const theme of THEMES){
+    const b=button('',()=>{updateGeneral({theme:theme.id,primary:theme.primary,accent:theme.accent}).catch(e=>notice(String(e)));render()},'theme-card');
+    b.setAttribute('role','radio');b.setAttribute('aria-checked',String(theme.id===current));b.dataset.theme=theme.id;
+    for(const [name,value] of [['bg',theme.background],['surface',theme.surface],['line',theme.line],['track',theme.track],['text',theme.primary],['accent',theme.accent],['radius',Math.round(theme.radius/2.5)+'px'],['font',theme.font]])
+      b.style.setProperty('--card-'+name,value);
+    const sample=el('span','theme-sample');sample.setAttribute('aria-hidden','true');
+    for(const [number,fill] of [['42',42],['7',70]]){
+      const tile=el('span','theme-tile'),bar=el('span','theme-bar'),lit=el('i');lit.style.width=fill+'%';bar.append(lit);
+      tile.append(el('b','',number),bar);sample.append(tile);
+    }
+    b.append(sample,el('span','theme-name',theme.name));list.append(b);
+  }
+  return list;
+}
+// Appearance: the theme, text and highlight every placement follows unless it has its
 // own, and the placements that do.
 function appearanceTab(){
   main.append(macHeading('Appearance'));
-  const p=general();
+  const p=general(),theme=themeOf(p.theme);
   const swatches=(title,key,choices)=>{
     const list=el('div','swatches '+(key==='accent'?'highlight':'text'));
     list.setAttribute('role','radiogroup');list.setAttribute('aria-label',title+' color');
-    const current=String(p[key]||'').toLowerCase(),all=[['Default',generalDefaults[key]],...choices];
+    const current=String(p[key]||'').toLowerCase(),all=[['Theme',theme[key]],...choices];
     const write=value=>updateGeneral({[key]:value}).catch(e=>notice(String(e)));
     for(const [choice,value] of all){
       const b=button('',()=>{write(value);render()},'swatch-choice');
@@ -2344,36 +2375,37 @@ function appearanceTab(){
       b.setAttribute('aria-label',choice+' '+value);b.title=b.getAttribute('aria-label');
       b.setAttribute('aria-checked',String(current===value.toLowerCase()));
       if(key==='primary')b.append(el('span','aa','Aa'),el('span','',choice));
-      else if(choice==='Default')b.append(el('span','auto','DEF'));
+      else if(choice==='Theme')b.append(el('span','auto','AUTO'));
       list.append(b);
     }
     const own=el('label','swatch-choice custom'),picker=el('input'),mine=!all.some(([,c])=>c.toLowerCase()===current);
-    picker.type='color';picker.value=current||generalDefaults[key];picker.setAttribute('aria-label','Custom '+title.toLowerCase()+' color');
+    picker.type='color';picker.value=current||theme[key];picker.setAttribute('aria-label','Custom '+title.toLowerCase()+' color');
     picker.oninput=picker.onchange=()=>{if(HEX.test(picker.value)){write(picker.value.toLowerCase());own.classList.add('checked');own.style.setProperty('--swatch',picker.value)}};
     own.classList.toggle('checked',mine);if(mine)own.style.setProperty('--swatch',current);
     own.append(picker,el('span','',key==='accent'?'+':'Custom'));list.append(own);
     return list;
   };
   const scope=()=>el('span','scope-tag','Every placement without its own');
+  const themes=panel('Theme',themeCards(theme.id));themes.querySelector('h2').append(scope());themes.classList.add('theme-panel');
   const highlight=panel('Highlight',swatches('Highlight','accent',HIGHLIGHTS));highlight.querySelector('h2').append(scope());
   const text=panel('Text',swatches('Text','primary',TEXTS));text.querySelector('h2').append(scope());
   // Placements with their own colors: Edit opens the placement, Reset follows the app again.
   const own=config.pages.flatMap(pg=>pg.slots.flatMap((slot,i)=>placementOverride(slot.colors)?[{pg,slot,i}]:[]));
-  const overrides=panel('Placements with their own colors');
+  const overrides=panel('Placements with their own look');
   if(own.length)overrides.querySelector('h2').append(el('span','scope-tag',String(own.length)));
-  else overrides.append(el('p','empty-info','None. Every placement follows these colors. Give one its own in Pages & layouts.'));
+  else overrides.append(el('p','empty-info','None. Every placement follows this theme. Give one its own in Pages & layouts.'));
   for(const {pg,slot,i} of own){
     const line=el('div','service-row'),info=el('div','service-identity'),actions=el('div','service-actions');
-    const names={accent:'Highlight',primary:'Text'};
+    const names={theme:'Theme',accent:'Highlight',primary:'Text'};
     info.append(el('strong','',pg.name+' · Section '+(i+1)+' · '+kindTitle(slot.kind)),
-      el('small','sub',Object.entries(placementOverride(slot.colors)).map(([k,v])=>names[k]+' '+v).join(' · ')));
+      el('small','sub',Object.entries(placementOverride(slot.colors)).map(([k,v])=>names[k]+' '+(k==='theme'?themeOf(v).name:v)).join(' · ')));
     const edit=button('Edit',()=>followTarget({tab:'Layouts',page:pg.id,index:i}));
     const reset=button('Reset',()=>change(()=>{const s=config.pages.find(x=>x.id===pg.id)?.slots.find(x=>x.id===slot.id);if(s)delete s.colors}),'quiet');
     edit.setAttribute('aria-label','Edit '+pg.name+' section '+(i+1));reset.setAttribute('aria-label','Reset colors of '+pg.name+' section '+(i+1));
     actions.append(edit,reset);line.append(tag(slot.kind),info,actions);overrides.append(line);
   }
   const grid=el('div','general-grid'),left=el('div','general-column'),right=el('div','general-column');
-  left.append(highlight,text);right.append(overrides);grid.append(left,right);main.append(grid);
+  left.append(highlight,text);right.append(overrides);grid.append(left,right);main.append(themes,grid);
 }
 // Updates & about: Dashledge's own updates and the Marketplace widgets', side by side,
 // the updates waiting for you, and the credits.

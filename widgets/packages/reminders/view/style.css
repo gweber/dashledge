@@ -3,7 +3,7 @@
    Type floor on the Edge, as in oMLX: hero ≥ 96 px, figures ≥ 28 px, text ≥ 21 px. */
 :root{--s:var(--px-scale,1);--ink:var(--text,#edf0e6);--hi:var(--accent,#f88d4f);--hi-2:color-mix(in srgb,var(--hi) 55%,#fff 45%);
   --dim:color-mix(in srgb,var(--ink) 64%,transparent);--line:color-mix(in srgb,var(--ink) 10%,transparent);
-  --base:#0a0e15;--on-hi:#120c08;--on-list:#0b0f17;--hi-text:var(--hi);--late:#ff5d55;--hit:calc(44px*var(--s));--r:calc(18px*var(--s));color-scheme:dark}
+  --base:var(--theme-bg,#0a0e15);--on-hi:#120c08;--on-list:#0b0f17;--hi-text:var(--hi);--late:#ff5d55;--hit:calc(44px*var(--s));--r:calc(18px*var(--s));color-scheme:dark}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;background:var(--base)}
 body{container-type:size}
@@ -11,12 +11,12 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 
 .rm{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(14px*var(--s));padding:calc(16px*var(--s)) calc(20px*var(--s));
-  overflow:hidden;position:relative;isolation:isolate;color:var(--ink);font:calc(18px*var(--s))/1.25 -apple-system,BlinkMacSystemFont,"SF Pro Display",sans-serif;
+  overflow:hidden;position:relative;isolation:isolate;color:var(--ink);font:calc(18px*var(--s))/1.25 var(--theme-font,-apple-system,BlinkMacSystemFont,"SF Pro Display",sans-serif);
   font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;
   background:radial-gradient(ellipse 60% 90% at 0% 0%,color-mix(in srgb,var(--hi) 22%,transparent),transparent 70%),
-    radial-gradient(ellipse 50% 70% at 100% 110%,#3b2a6b55,transparent 70%),linear-gradient(160deg,#121826,var(--base) 55%)}
+    radial-gradient(ellipse 50% 70% at 100% 110%,#3b2a6b55,transparent 70%),linear-gradient(160deg,var(--theme-surface,#121826),var(--base) 55%)}
 .rm[data-complete=true]{background:radial-gradient(ellipse 60% 90% at 0% 0%,#3ddc8440,transparent 70%),
-    radial-gradient(ellipse 50% 70% at 100% 110%,#3b2a6b55,transparent 70%),linear-gradient(160deg,#121826,var(--base) 55%)}
+    radial-gradient(ellipse 50% 70% at 100% 110%,#3b2a6b55,transparent 70%),linear-gradient(160deg,var(--theme-surface,#121826),var(--base) 55%)}
 
 /* ── Hero: dial, chips, next up, actions ─────────────────────────────── */
 .rm-hero{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:calc(16px*var(--s));min-width:0}

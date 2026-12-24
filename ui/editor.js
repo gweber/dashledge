@@ -608,6 +608,7 @@ function choosePreset(p,key){
 // Pages & layouts' page picker: one row with the current page, a menu of every page, and Add page.
 // The menu stays open across redraws (reordering, renaming) until a page is chosen or it is dismissed.
 let pageMenuOpen=false,pageQuery='';
+let trayQuery='',trayScroll=0;
 function pageStrip(p){
   const strip=el('div','page-strip'),position=config.pages.indexOf(p);
   const choose=item=>{pageMenuOpen=false;pageQuery='';chosen=item.id;index=0;activate(item);render()};
@@ -751,14 +752,19 @@ function layouts(){
     return {key:k,label,match:k,icon:tag(k),selected:s.kind===k,aria:'Place '+label+' in section '+(index+1),
       note:ATTENTION.has(st.key)?{text:st.label,tone:st.tone}:{text:trust.key==='builtin'?group:trust.label}};
   })]);
-  const {section:library}=widgetTray({title:'Add to '+p.name,groups,category:()=>trayCategory,setCategory:c=>trayCategory=c,
-    onPick:item=>assign(index,item.key),hint:'Drag a widget onto a section of the Edge, or click it to put it in the selected section.',
+  const {section:library,onQuery}=widgetTray({title:'Add to '+p.name,groups,category:()=>trayCategory,setCategory:c=>trayCategory=c,
+    onPick:item=>assign(index,item.key),query:trayQuery,hint:'Drag a widget onto a section of the Edge, or click it to put it in the selected section.',
     drop:{at:(x,y)=>document.elementFromPoint(x,y)?.closest?.('.stage-hit[data-index]')||null,
       place:(item,hit)=>{const i=+hit.dataset.index;if(installed(config,item.key)&&live().slots[i])assign(i,item.key)}}});
+  onQuery(q=>trayQuery=q);
+  // Picking a widget redraws the tray: keep its search and place.
+  const tiles=library.querySelector('.library-list');
+  tiles.addEventListener('scroll',()=>{trayScroll=tiles.scrollTop},{passive:true});
   work.append(left,library);
   // The stage may have survived the redraw (see render()); keep it in place, never move it.
   if(st.panel.isConnected)main.insertBefore(strip,st.panel);else main.append(strip,st.panel);
   main.append(work);
+  tiles.scrollTop=trayScroll;
   strip.querySelector('.page-menu [aria-current]')?.scrollIntoView?.({block:'nearest'});
   if(pageMenuOpen)strip.querySelector('.page-menu input')?.focus();
 }
@@ -2575,6 +2581,7 @@ let shownScreen=null;
 function render(){
   cleanupTab?.();cleanupTab=null;
   paintNav();
+  const place=main.scrollTop;
   // Moving an iframe reloads it, so the live stage stays put while Pages & layouts redraws.
   const keep=tab==='Layouts'&&stage?.panel.isConnected?stage.panel:null;
   for(const node of [...main.childNodes])if(node!==keep)node.remove();
@@ -2593,6 +2600,8 @@ function render(){
   // A new screen starts at the top; a refresh of the same screen keeps its place.
   const screen=[tab,detail,tab==='Marketplace'?marketState.detail:null].join('|');
   if(screen!==shownScreen){shownScreen=screen;main.scrollTop=0}
+  // Emptying the screen above, or measuring it half built, can lose the place.
+  else main.scrollTop=place;
 }
 function syncEditor(){
   config=state();undo=[];

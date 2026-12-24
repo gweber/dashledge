@@ -70,10 +70,10 @@ export function codexDetails(result) {
 const grokBinary = () => executable('grok', [join(home,'.grok/bin/grok')]);
 const minimaxBinary = () => executable('mmx', [join(home,'.npm-global/bin/mmx')]);
 
-/** Accounts of providers listed only once their app is on this Mac, so nobody sees ones they don't use. */
-export function installedAccounts(found = {grok:!!grokBinary(), minimax:!!minimaxBinary()}) {
-  return [found.grok && {id:'grok:main', provider:'Grok', name:'Current account'},
-    found.minimax && {id:'minimax:main', provider:'MiniMax', name:'Current account'}].filter(Boolean);
+/** Accounts read through the provider's own app. Without it they are `absent`: offered in settings, shown only where chosen. */
+export function appAccounts(found = {grok:!!grokBinary(), minimax:!!minimaxBinary()}) {
+  return [{id:'grok:main', provider:'Grok', name:'Current account', absent:!found.grok},
+    {id:'minimax:main', provider:'MiniMax', name:'Current account', absent:!found.minimax}];
 }
 
 export function profiles(root = home) {
@@ -315,8 +315,8 @@ async function minimaxReading(profile, account) {
 const readers = {Claude:claudeReading, Codex:codexReading, Grok:grokReading, MiniMax:minimaxReading};
 
 export async function readProfile(profile) {
-  const {id, provider, name} = profile;
-  const account = {id,provider,name,plan:null,windows:[]};
+  const {id, provider, name, absent} = profile;
+  const account = {id,provider,name,plan:null,windows:[],...(absent && {absent})};
   let next;
   try {
     next = await readers[provider](profile, account);

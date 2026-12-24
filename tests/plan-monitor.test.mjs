@@ -3,7 +3,7 @@ import test from 'node:test';
 import {chmodSync,mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
-import {classifyClaude,claudeSignIn,codexDetails,filePlan,installedAccounts,merge,message,nextCheck,planName,profiles,codexWindows,readClaude,claudeWindows} from '../widgets/packages/plans/collector/sources.mjs';
+import {classifyClaude,claudeSignIn,codexDetails,filePlan,appAccounts,merge,message,nextCheck,planName,profiles,codexWindows,readClaude,claudeWindows} from '../widgets/packages/plans/collector/sources.mjs';
 import {readFileSync} from 'node:fs';
 import {askGrok,grokRefusal,grokRows,minimaxRefusal,minimaxRows} from '../widgets/packages/plans/collector/clis.mjs';
 import vm from 'node:vm';
@@ -198,9 +198,13 @@ test('the week dial compares what is left with how much of the week is left',()=
   assert.equal(position({...week,minutes:null},now),null);
   assert.equal(positionText(null),'');
 });
-test('Grok and MiniMax are listed only when their app is installed',()=>{
-  assert.deepEqual(installedAccounts({grok:false,minimax:false}),[]);
-  assert.deepEqual(installedAccounts({grok:true,minimax:true}).map(a=>a.id),['grok:main','minimax:main']);
+test('Grok and MiniMax can always be chosen, and show by themselves once their app is installed',()=>{
+  const all=appAccounts({grok:true,minimax:false});
+  assert.deepEqual(all.map(a=>[a.id,a.absent]),[['grok:main',false],['minimax:main',true]]);
+  assert.deepEqual(visibleAccounts(all,{}).map(a=>a.id),['grok:main']);
+  assert.deepEqual(visibleAccounts(all,{accounts:['minimax:main']}).map(a=>a.id),['minimax:main']);
+  const [option]=accountOptions([{...all[1],windows:[],state:'missing',message:message('missing',{provider:'MiniMax'})}],Date.now());
+  assert.match(option.detail,/^Not installed — Install MiniMax/);
   assert.match(message('signedOut',{provider:'Grok'}),/run grok login\./);
   assert.match(message('signedOut',{provider:'MiniMax'}),/run mmx auth login\./);
   assert.match(message('error',{provider:'MiniMax'}),/reach MiniMax/);

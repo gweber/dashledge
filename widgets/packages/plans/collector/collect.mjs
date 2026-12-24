@@ -1,7 +1,7 @@
 import {join} from 'node:path';
 import {writeFile,rename} from 'node:fs/promises';
 import {context,onCommand} from '../../_shared/context.mjs';
-import {installedAccounts,merge,nextCheck,profiles,readProfile} from './sources.mjs';
+import {appAccounts,merge,nextCheck,profiles,readProfile} from './sources.mjs';
 
 // Each account keeps its own schedule: readings every minute, sign-in problems every five,
 // and failures back off. Check now in the placement's settings reads every account now.
@@ -28,10 +28,11 @@ async function refresh(force=false){
   if(running){pending||=force;return;}
   running=true;clearTimeout(timer);
   try{
-    const current=[...profiles(),...installedAccounts()];
-    for(const id of accounts.keys())if(!current.some(p=>p.id===id)){accounts.delete(id);due.delete(id);failures.delete(id);}
+    // An account whose app was installed or removed since the last pass starts over.
+    const current=[...profiles(),...appAccounts()];
+    for(const id of accounts.keys())if(!current.some(p=>p.id===id&&!p.absent===!accounts.get(id).absent)){accounts.delete(id);due.delete(id);failures.delete(id);}
     let added=false;
-    for(const p of current)if(!accounts.has(p.id)){accounts.set(p.id,{id:p.id,provider:p.provider,name:p.name,plan:null,windows:[],state:'checking'});added=true;}
+    for(const p of current)if(!accounts.has(p.id)){accounts.set(p.id,{id:p.id,provider:p.provider,name:p.name,plan:null,windows:[],state:'checking',...(p.absent&&{absent:true})});added=true;}
     if(added)await publish();
     const now=Date.now(),ready=current.filter(p=>force||!(due.get(p.id)>now));
     // Providers run side by side; one provider's profiles run in turn so its CLI isn't flooded.

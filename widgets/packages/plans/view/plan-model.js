@@ -139,11 +139,12 @@ function accountStatus(a, now, {loaded = true, offline = false} = {}) {
 
 /**
  * Accounts a placement shows, in discovery order. `accounts` is this placement's
- * list: `["*"]` (the default) is every account, including ones found later.
+ * list: `["*"]` (the default) is every account, including ones found later. An account whose
+ * provider's app isn't installed is offered in settings but shows only where it was chosen.
  */
 function visibleAccounts(all, prefs) {
   const chosen = Array.isArray(prefs?.accounts) ? prefs.accounts : ['*'];
-  return chosen.includes('*') ? all : all.filter(a => chosen.includes(a.id));
+  return chosen.includes('*') ? all.filter(a => !a.absent) : all.filter(a => chosen.includes(a.id));
 }
 
 /** Small facts worth a glance: a reached limit and banked resets. */

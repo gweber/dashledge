@@ -3,7 +3,7 @@
   "id": "plans",
   "title": "AI Plan Monitor",
   "description": "Claude, Codex, Grok and MiniMax subscription limits, remaining allowance and local reset times.",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "category": "AI & development",
   "platforms": ["macos"],
   "icon": "view/icon.svg",

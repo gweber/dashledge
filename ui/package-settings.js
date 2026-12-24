@@ -222,9 +222,12 @@ export function settingsForm({schema = [], draft, webview = '', touch = false, b
     const every = el('input');
     every.type = 'checkbox';
     const everyLabel = el('label', 'package-settings-row');
-    everyLabel.append(every, el('span', '', setting.dynamic ? 'All, including ones found later' : 'All'));
+    everyLabel.append(every, el('span', '', setting.dynamic ? 'All, including ones found later' : 'All'),
+      el('small', 'sub', 'or choose up to ' + MAX_CHOICES));
     every.onchange = () => {
-      draft[id] = every.checked ? [EVERY] : optionsOf(setting).map(option => option.value);
+      const values = optionsOf(setting).map(option => option.value);
+      // More than a setting can hold: start empty, or the whole choice would be refused.
+      draft[id] = every.checked ? [EVERY] : values.length > MAX_CHOICES ? [] : values;
       draw();
       changed();
     };
@@ -311,6 +314,7 @@ export function settingsForm({schema = [], draft, webview = '', touch = false, b
         box.disabled = all;
         box.onchange = () => {
           const rest = draft[id].filter(value => value !== option.value);
+          if (box.checked && rest.length >= MAX_CHOICES) { box.checked = false; return; }
           draft[id] = box.checked ? [...rest, option.value] : rest;
           if (setting.ordered) draw();
           changed();
@@ -371,8 +375,8 @@ export function settingsForm({schema = [], draft, webview = '', touch = false, b
       draft[id].forEach((group, index) => {
         const card = el('div', 'package-settings-groupcard'), head = el('div', 'package-settings-row');
         const name = group.name.trim() || 'Group ' + (index + 1);
-        const up = arrow(-1, name, () => commit(moveChoice(draft[id], group, -1)));
-        const down = arrow(1, name, () => commit(moveChoice(draft[id], group, 1)));
+        const up = arrow(-1, name, () => commit(moveChoice(draft[id], draft[id][index], -1)));
+        const down = arrow(1, name, () => commit(moveChoice(draft[id], draft[id][index], 1)));
         up.disabled = index === 0;
         down.disabled = index === draft[id].length - 1;
         const remove = button('Remove', () => commit(draft[id].filter((_, i) => i !== index)));

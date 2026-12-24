@@ -68,6 +68,8 @@ pub fn read_metrics() -> Value {
     sys.refresh_cpu();
     sys.refresh_memory();
     sys.refresh_networks();
+    // Re-listed each time: a drive can be plugged in or ejected while Dashledge runs.
+    sys.refresh_disks_list();
     sys.refresh_disks();
     let (mut rx, mut tx) = (0u64, 0u64);
     let mut interfaces = Vec::new();

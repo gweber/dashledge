@@ -68,18 +68,29 @@ pub fn init(app: &tauri::AppHandle) -> Result<(), String> {
         .app_local_data_dir()
         .map_err(|e| e.to_string())?
         .join("general.json");
-    let settings = match fs::read(&file) {
-        Ok(data) => serde_json::from_slice::<General>(&data).map_err(|e| e.to_string())?,
+    *PREFS.lock().unwrap() = load(&file)?;
+    Ok(())
+}
+/// The saved preferences. A file that doesn't parse, or holds a value out of range, falls
+/// back to the defaults: `init` runs in Tauri's setup, where an error stops the launch. The
+/// unreadable file is kept beside it as `general.json.unreadable`.
+fn load(file: &Path) -> Result<General, String> {
+    match fs::read(file) {
+        Ok(data) => match serde_json::from_slice::<General>(&data) {
+            Ok(settings) if settings.validate().is_ok() => Ok(settings),
+            _ => {
+                crate::log("general: general.json is unreadable; using the default preferences");
+                let _ = fs::copy(file, file.with_extension("json.unreadable"));
+                Ok(General::default())
+            }
+        },
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             let settings = General::default();
-            persist(&file, &settings)?;
-            settings
+            persist(file, &settings)?;
+            Ok(settings)
         }
-        Err(e) => return Err(e.to_string()),
-    };
-    settings.validate()?;
-    *PREFS.lock().unwrap() = settings;
-    Ok(())
+        Err(e) => Err(e.to_string()),
+    }
 }
 fn persist(file: &Path, p: &General) -> Result<(), String> {
     persist_json(file, p)
@@ -205,6 +216,24 @@ fn preview_frame(vertical: bool, frame: [f64; 4], content: [f64; 2], area: Optio
         y = y.min(ay + ah - outer_h).max(ay);
     }
     [x, y, w, h]
+}
+#[cfg(test)]
+mod load_tests {
+    use super::{load, General};
+
+    #[test]
+    fn an_unreadable_file_falls_back_to_the_defaults_and_is_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("general.json");
+        assert_eq!(load(&file).unwrap(), General::default());
+        for bad in ["", "{\"primary\":", "{\"primary\":\"red\"}", "{\"focusMinutes\":0}", "{\"focusMinutes\":\"x\"}"] {
+            std::fs::write(&file, bad).unwrap();
+            assert_eq!(load(&file).unwrap(), General::default(), "{bad}");
+            assert_eq!(std::fs::read_to_string(dir.path().join("general.json.unreadable")).unwrap(), bad);
+        }
+        std::fs::write(&file, "{\"focusMinutes\":50}").unwrap();
+        assert_eq!(load(&file).unwrap().focus_minutes, 50);
+    }
 }
 #[cfg(test)]
 mod preview_frame_tests {

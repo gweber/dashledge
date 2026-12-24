@@ -54,3 +54,23 @@ export function applyTheme(node, id, {scoped = false} = {}) {
 export function clearTheme(node) {
   for (const name of THEME_VARIABLES) node.style.removeProperty(name);
 }
+
+// The night theme (Settings › Appearance › Night). `nightMode` is 'off', 'system' (while
+// the system's appearance is dark) or 'schedule' (from `nightFrom` to `nightTo`, as HH:MM
+// in local time, usually over midnight).
+export const NIGHT_MODES = ['off', 'system', 'schedule'];
+const minutes = text => { const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(text || ''); return m ? +m[1] * 60 + +m[2] : null; };
+export function isNight(prefs, {dark = false, now = new Date()} = {}) {
+  if (prefs?.nightMode === 'system') return dark;
+  if (prefs?.nightMode !== 'schedule') return false;
+  const from = minutes(prefs.nightFrom), to = minutes(prefs.nightTo), at = now.getHours() * 60 + now.getMinutes();
+  if (from === null || to === null || from === to) return false;
+  return from < to ? at >= from && at < to : at >= from || at < to;
+}
+// The preferences as they show right now. At night the night theme brings its own colors;
+// a placement with a theme or colors of its own keeps them.
+export function shownPreferences(prefs, night) {
+  if (!night) return prefs;
+  const {id, primary, accent} = themeOf(prefs.nightTheme);
+  return {...prefs, theme: id, primary, accent};
+}

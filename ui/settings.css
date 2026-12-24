@@ -296,6 +296,7 @@
 .theme-bar {display:block;height:5px;border-radius:3px;background:var(--card-track);overflow:hidden}
 .theme-bar i {display:block;height:100%;background:var(--card-accent)}
 .theme-name {padding:0 2px;font-size:var(--text-caption)}
+.night-row {display:flex;flex-wrap:wrap;align-items:end;gap:var(--space-m) var(--space-l);margin-bottom:var(--space-s)}
 .settings .panel.theme-panel {margin-bottom:var(--space-l)}
 .swatches {display:flex;flex-wrap:wrap;gap:9px}
 .settings .swatch-choice {position:relative;min-height:0;padding:0;border:0;cursor:pointer}

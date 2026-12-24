@@ -16,6 +16,12 @@ pub struct General {
     /// The theme's ID (`ui/themes.js`). `primary` and `accent` hold its colors, or the
     /// user's own on top of it.
     pub theme: String,
+    /// When `night_theme` shows instead: `off`, `system` (the system's dark appearance) or
+    /// `schedule` (from `night_from` to `night_to`, HH:MM in local time).
+    pub night_mode: String,
+    pub night_theme: String,
+    pub night_from: String,
+    pub night_to: String,
     pub primary: String,
     pub accent: String,
     pub vertical: bool,
@@ -35,6 +41,10 @@ impl Default for General {
     fn default() -> Self {
         Self {
             theme: "dashledge".into(),
+            night_mode: "off".into(),
+            night_theme: "blackout".into(),
+            night_from: "20:00".into(),
+            night_to: "07:00".into(),
             primary: "#edf0e6".into(),
             accent: "#f88d4f".into(),
             vertical: false,
@@ -57,9 +67,21 @@ fn color(s: &str) -> bool {
 fn theme_id(s: &str) -> bool {
     (1..=32).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
 }
+fn clock_time(s: &str) -> bool {
+    let b = s.as_bytes();
+    b.len() == 5
+        && b[2] == b':'
+        && [0, 1, 3, 4].iter().all(|&i| b[i].is_ascii_digit())
+        && &s[..2] < "24"
+        && &s[3..] < "60"
+}
 impl General {
     fn validate(&self) -> Result<(), String> {
         if !theme_id(&self.theme)
+            || !theme_id(&self.night_theme)
+            || !["off", "system", "schedule"].contains(&self.night_mode.as_str())
+            || !clock_time(&self.night_from)
+            || !clock_time(&self.night_to)
             || !color(&self.primary)
             || !color(&self.accent)
             || !(1..=240).contains(&self.focus_minutes)
@@ -246,6 +268,13 @@ mod load_tests {
         assert_eq!(load(&file).unwrap().theme, "dashledge", "preferences from before themes");
         std::fs::write(&file, "{\"theme\":\"midnight\"}").unwrap();
         assert_eq!(load(&file).unwrap().theme, "midnight");
+        std::fs::write(&file, "{\"nightMode\":\"schedule\",\"nightFrom\":\"21:30\"}").unwrap();
+        let night = load(&file).unwrap();
+        assert_eq!((night.night_mode.as_str(), night.night_from.as_str(), night.night_to.as_str()), ("schedule", "21:30", "07:00"));
+        for bad in ["{\"nightFrom\":\"24:00\"}", "{\"nightTo\":\"7:00\"}", "{\"nightTo\":\"é7:0\"}", "{\"nightMode\":\"moon\"}"] {
+            std::fs::write(&file, bad).unwrap();
+            assert_eq!(load(&file).unwrap(), General::default(), "{bad}");
+        }
         std::fs::write(&file, "{\"theme\":\"url(x)\"}").unwrap();
         assert_eq!(load(&file).unwrap(), General::default());
     }

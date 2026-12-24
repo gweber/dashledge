@@ -9,7 +9,7 @@ import {renderSpotify} from './spotify.js';
 import {mountDmd} from './rundmd/player.js';
 import {appendPage,assignWidget,pickWidget,slotsNeedingFix} from './page-actions.js';
 import {renderPageCards,cardKeys} from './page-switcher.js';
-import {general,loadGeneral,onGeneral} from './general.js';
+import {shownGeneral,loadGeneral,onShownGeneral} from './general.js';
 import {instrumentKinds,renderInstrument} from './instruments.js';
 import {mountOriginal,mountPackage,widgetSources,packageConnections} from './original-widgets.js';
 import {titles,layout,readPath,originalKinds} from './model.js';
@@ -53,7 +53,7 @@ function chart(a,color,domain){
 }
 function list(items){const l=el('div','list');for(const [a,b] of items){const r=el('div','line');r.append(el('b','',a),el('span','',b));l.append(r)}return l}
 const value=t=>el('div','value',t),sub=t=>el('p','sub',t);
-let prefs=general();
+let prefs=shownGeneral();
 function clockText(timeZone){
   return new Date().toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit',...(prefs.showSeconds?{second:'2-digit'}:{}),timeZone});
 }
@@ -380,7 +380,7 @@ function applyPreferences(settings){
   document.body.classList.toggle('vertical',prefs.vertical);
   mount();
 }
-onGeneral(applyPreferences);applyPreferences(prefs);
+onShownGeneral(applyPreferences);applyPreferences(prefs);
 loadGeneral().catch(()=>{});
 let nextMetrics=0;
 async function tick(){

@@ -2,7 +2,7 @@ import './helpers/bundled-packages.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {THEMES, THEME_VARIABLES, DEFAULT_THEME, themeOf, isTheme, themeVariables, applyTheme} from '../ui/themes.js';
+import {THEMES, THEME_VARIABLES, DEFAULT_THEME, themeOf, isTheme, themeVariables, applyTheme, isNight, shownPreferences} from '../ui/themes.js';
 import {placementOverride, placementColors, placementTheme} from '../ui/placement-colors.js';
 import {defaults} from '../ui/general.js';
 
@@ -65,4 +65,26 @@ test('the package SDK sets the same variables', () => {
   for (const name of THEME_VARIABLES) assert.ok(sdk.includes(`'${name}'`), name);
   const standard = themeOf(DEFAULT_THEME);
   for (const key of ['primary', 'accent', 'background', 'surface', 'line', 'track']) assert.ok(sdk.includes(`${key}: '${standard[key]}'`), key);
+});
+
+test('night follows the system, or a schedule over midnight', () => {
+  const at = (h, m = 0) => ({now: new Date(2026, 11, 24, h, m)});
+  assert.equal(isNight(defaults, {dark: true, ...at(23)}), false, 'off by default');
+  assert.equal(isNight({...defaults, nightMode: 'system'}, {dark: true, ...at(12)}), true);
+  assert.equal(isNight({...defaults, nightMode: 'system'}, {dark: false, ...at(23)}), false);
+  const evening = {...defaults, nightMode: 'schedule'};
+  assert.deepEqual([[19, 59], [20, 0], [23, 59], [0, 0], [6, 59], [7, 0]].map(t => isNight(evening, at(...t))), [false, true, true, true, true, false]);
+  const siesta = {...evening, nightFrom: '13:00', nightTo: '15:00'};
+  assert.deepEqual([12, 13, 14, 15].map(h => isNight(siesta, at(h))), [false, true, true, false]);
+  assert.equal(isNight({...evening, nightTo: '20:00'}, at(21)), false, 'the same time twice is no night');
+  assert.equal(isNight({...evening, nightFrom: 'x'}, at(21)), false);
+});
+
+test('the night theme brings its colors, and a placement with its own keeps them', () => {
+  const app = {...defaults, theme: 'forest', accent: '#33aaff', nightTheme: 'blackout', focusMinutes: 50};
+  assert.equal(shownPreferences(app, false), app);
+  const night = shownPreferences(app, true), blackout = themeOf('blackout');
+  assert.deepEqual([night.theme, night.primary, night.accent, night.focusMinutes], ['blackout', blackout.primary, blackout.accent, 50]);
+  assert.equal(placementTheme({}, night).id, 'blackout');
+  assert.equal(placementTheme({colors: {theme: 'midnight'}}, night).id, 'midnight');
 });

@@ -13,8 +13,9 @@ import {packageFacts, permissionSummary} from './package-manifest.js';
 import {settingsForm,settingValues} from './package-settings.js';
 import {savedDefaults,defaultValues,differences,setDefaults,applyEverywhere} from './setting-defaults.js';
 import {reorderDrag} from './reorder-drag.js';
-import {HIGHLIGHTS,TEXTS,placementColors,followsColors,colorKeys,placementOverride,writePreview,clearPreview,rebaseDraft} from './placement-colors.js';
 import {THEMES,isTheme,themeOf} from './themes.js';
+import {nightNow} from './general.js';
+import {HIGHLIGHTS,TEXTS,placementColors,followsColors,colorKeys,placementOverride,writePreview,clearPreview,rebaseDraft} from './placement-colors.js';
 import {connectionLabel} from './display-name.js';
 import {commandBlocks,usesThisMac} from './setup-commands.js';
 import {snmpAddress,typedSnmpAddress,snmpFields,SNMP_LEVELS,SNMP_AUTH,SNMP_PRIVACY} from './snmp-address.js';
@@ -2359,6 +2360,29 @@ function themeCards(current){
   }
   return list;
 }
+// Night: another theme while the system is dark, or between two times.
+function nightPanel(p){
+  const set=patch=>{updateGeneral(patch).catch(e=>notice(String(e)));render()};
+  const modes=el('div','segments'),box=panel('Night'),row=el('div','night-row');
+  modes.setAttribute('role','radiogroup');modes.setAttribute('aria-label','Night theme');
+  for(const [id,label] of [['off','Off'],['system','Follow '+(onMac?'macOS':'the system')],['schedule','On a schedule']]){
+    const b=button(label,()=>set({nightMode:id}),p.nightMode===id?'selected':'');
+    b.setAttribute('role','radio');b.setAttribute('aria-checked',String(p.nightMode===id));modes.append(b);
+  }
+  row.append(modes);
+  if(p.nightMode!=='off'){
+    row.append(field('Theme at night',select(THEMES.map(t=>[t.id,t.name]),themeOf(p.nightTheme).id,id=>set({nightTheme:id}))));
+    if(p.nightMode==='schedule')for(const [label,key] of [['From','nightFrom'],['Until','nightTo']]){
+      const time=el('input');time.type='time';time.required=true;time.value=p[key];
+      time.onchange=()=>{if(time.value)set({[key]:time.value.slice(0,5)})};row.append(field(label,time));
+    }
+  }
+  const why={off:'The Edge keeps one theme day and night.',
+    system:'While '+(onMac?'macOS':'the system')+' is in Dark Mode, the Edge shows the night theme.',
+    schedule:'Between these times, the Edge shows the night theme.'}[p.nightMode];
+  box.append(row,el('p','sub',why+(p.nightMode==='off'?'':' Now: '+themeOf(nightNow(p)?p.nightTheme:p.theme).name+'.')));
+  box.classList.add('theme-panel');return box;
+}
 // Appearance: the theme, text and highlight every placement follows unless it has its
 // own, and the placements that do.
 function appearanceTab(){
@@ -2405,7 +2429,7 @@ function appearanceTab(){
     actions.append(edit,reset);line.append(tag(slot.kind),info,actions);overrides.append(line);
   }
   const grid=el('div','general-grid'),left=el('div','general-column'),right=el('div','general-column');
-  left.append(highlight,text);right.append(overrides);grid.append(left,right);main.append(themes,grid);
+  left.append(highlight,text);right.append(overrides);grid.append(left,right);main.append(themes,nightPanel(p),grid);
 }
 // Updates & about: Dashledge's own updates and the Marketplace widgets', side by side,
 // the updates waiting for you, and the credits.

@@ -3,7 +3,7 @@
 // source is a registered frame's window, and a command runs only when that
 // frame's package declares it.
 import {el, invoke} from './common.js';
-import {general, onGeneral} from './general.js';
+import {shownGeneral, onShownGeneral} from './general.js';
 import {openTouchKeyboard} from './search-keyboard.js';
 import {settingValues} from './package-settings.js';
 import {placementTheme} from './placement-colors.js';
@@ -20,7 +20,7 @@ const clean = (value, limit) => String(value ?? '').replace(/[\u0000-\u001f\u007
 const readField = (data, path) => path.split('.').reduce((v, k) => v != null && Object.hasOwn(v, k) ? v[k] : undefined, data);
 
 export function packageState(entry) {
-  const prefs = general();
+  const prefs = shownGeneral();
   return {
     // A stable ID for this placement's frame.
     instanceID: 'omlx-dashboard@' + entry.viewer,
@@ -717,7 +717,7 @@ if (typeof window !== 'undefined') {
       if (entry.ready && entry.kind === kind && entry.source === source && granted(entry, 'settings.choices')) post(entry, {type: 'refresh'});
   });
   // Theme changes reach every package view.
-  onGeneral(() => {
+  onShownGeneral(() => {
     for (const entry of frames.values()) post(entry, {type: 'state', state: packageState(entry)});
   });
 }

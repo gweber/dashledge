@@ -1,7 +1,8 @@
 import {invoke} from './common.js';
+import {isNight,shownPreferences} from './themes.js';
 
 export const GENERAL_KEY='edge.general.v1';
-export const defaults={theme:'dashledge',primary:'#edf0e6',accent:'#f88d4f',vertical:false,showSeconds:false,focusMinutes:25,directTouch:true,display:'',autoUpdates:true,dockLock:false,touchVendor:0,touchProduct:0};
+export const defaults={theme:'dashledge',nightMode:'off',nightTheme:'blackout',nightFrom:'20:00',nightTo:'07:00',primary:'#edf0e6',accent:'#f88d4f',vertical:false,showSeconds:false,focusMinutes:25,directTouch:true,display:'',autoUpdates:true,dockLock:false,touchVendor:0,touchProduct:0};
 export function general(){
   try{return {...defaults,...JSON.parse(localStorage.getItem(GENERAL_KEY))}}catch{return {...defaults}}
 }
@@ -32,6 +33,20 @@ export function onGeneral(callback){
   const updated=e=>{if(e.type==='generalchange'||e.key===GENERAL_KEY)callback(general())};
   window.addEventListener('storage',updated);window.addEventListener('generalchange',updated);
   return ()=>{window.removeEventListener('storage',updated);window.removeEventListener('generalchange',updated)};
+}
+// What the widgets show now: the preferences, with the night theme while it's night.
+const systemDark=globalThis.matchMedia?.('(prefers-color-scheme: dark)');
+export const nightNow=(prefs=general())=>isNight(prefs,{dark:!!systemDark?.matches});
+export function shownGeneral(prefs=general()){return shownPreferences(prefs,nightNow(prefs))}
+// Calls back when the preferences change, and when night begins or ends.
+export function onShownGeneral(callback){
+  let night=nightNow();
+  const changed=()=>{night=nightNow();callback(shownGeneral())};
+  const check=()=>{if(nightNow()!==night)changed()};
+  const off=onGeneral(changed),timer=setInterval(check,10000);
+  timer.unref?.(); // Under Node, don't keep a test run alive.
+  systemDark?.addEventListener('change',check);
+  return ()=>{off();clearInterval(timer);systemDark?.removeEventListener('change',check)};
 }
 // Zurface 0.6 lays widgets out in this reference viewport before fitting the board to the screen.
 export function dimensions(vertical){return vertical?[540,1920]:[1920,540]}

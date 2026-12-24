@@ -2441,7 +2441,9 @@ function nightPanel(p){
     row.append(field('Theme at night',select(THEMES.map(t=>[t.id,t.name]),themeOf(p.nightTheme).id,id=>set({nightTheme:id}))));
     if(p.nightMode==='schedule')for(const [label,key] of [['From','nightFrom'],['Until','nightTo']]){
       const time=el('input');time.type='time';time.required=true;time.value=p[key];
-      time.onchange=()=>{if(time.value)set({[key]:time.value.slice(0,5)})};row.append(field(label,time));
+      // It changes with each digit, and saving redraws it: save once it's left.
+      const keep=()=>{const v=time.value.slice(0,5);if(v&&v!==p[key])set({[key]:v})};
+      time.onblur=keep;time.onkeydown=e=>{if(e.key==='Enter')keep()};row.append(field(label,time));
     }
   }
   const why={off:'The Edge keeps one theme day and night.',

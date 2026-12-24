@@ -302,8 +302,10 @@ fn one_per_family(found: &[SocketAddr], ipv6: bool) -> Vec<SocketAddr> {
     [ipv6, !ipv6].into_iter().filter_map(|v6| found.iter().copied().find(|a| a.is_ipv6() == v6)).collect()
 }
 
+/// A short secret, such as the usual communities `public` and `private`, is also an ordinary
+/// word: masking it inside a longer text would garble names like `/srv/public`.
 fn mask_bytes(bytes: &mut [u8], secret: &[u8]) {
-    if secret.len() < 6 {
+    if secret.len() < 8 {
         if bytes == secret {
             bytes.fill(b'*');
         }
@@ -375,6 +377,15 @@ mod tests {
         let values = run(&agent(port, "s3cret-community"), Op::Get(vec![oid("1.3.6.1.2.1.1.5.0"), oid("1.3.6.1.2.1.1.4.0")]), quick()).unwrap();
         assert_eq!(values[0].value, Value::String(b"core-switch".to_vec()));
         assert_eq!(values[1].value, Value::String(b"ops; community=****************".to_vec()));
+    }
+
+    #[test]
+    fn a_name_that_contains_the_usual_community_stays_readable() {
+        for (text, secret, want) in [("/srv/public", "public", "/srv/public"), ("public", "public", "******"), ("private-lan", "private", "private-lan"), ("x-long-secret-y", "long-secret", "x-***********-y")] {
+            let mut bytes = text.as_bytes().to_vec();
+            mask_bytes(&mut bytes, secret.as_bytes());
+            assert_eq!(String::from_utf8(bytes).unwrap(), want);
+        }
     }
 
     #[test]

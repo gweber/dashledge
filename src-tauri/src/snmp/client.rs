@@ -14,7 +14,8 @@
 use super::ber;
 use super::pdu::{CommunityMessage, Kind, Pdu, Value, VarBind, Version};
 use super::usm::{Peer, Refusal, User};
-use std::sync::atomic::{AtomicI32, Ordering};
+use std::net::SocketAddr;
+use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 use std::time::{Duration, Instant};
 use tokio::net::UdpSocket;
 use zeroize::Zeroizing;
@@ -50,6 +51,8 @@ pub struct Agent {
     port: u16,
     security: Security,
     peer: tokio::sync::Mutex<Peer>,
+    /// The agent last answered on its IPv6 address: ask there first.
+    ipv6: AtomicBool,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -98,16 +101,20 @@ impl Agent {
     pub fn new(address: &reqwest::Url, security: Security) -> Result<Agent, String> {
         let host = address.host_str().filter(|_| address.scheme() == "snmp").ok_or("This isn’t an SNMP connection.")?;
         let host = host.trim_start_matches('[').trim_end_matches(']').to_string();
-        Ok(Agent { host, port: address.port().unwrap_or(161), security, peer: tokio::sync::Mutex::new(Peer::new()) })
+        Ok(Agent { host, port: address.port().unwrap_or(161), security, peer: tokio::sync::Mutex::new(Peer::new()), ipv6: AtomicBool::new(false) })
     }
 
-    async fn socket(&self) -> Result<UdpSocket, String> {
-        let target = tokio::net::lookup_host((self.host.as_str(), self.port))
-            .await
-            .ok()
-            .and_then(|mut a| a.next())
-            .ok_or("The device’s address couldn’t be found.")?;
-        let local: std::net::SocketAddr = if target.is_ipv4() { "0.0.0.0:0".parse().unwrap() } else { "[::]:0".parse().unwrap() };
+    /// Where to ask: the host's first IPv4 and first IPv6 address.
+    async fn targets(&self) -> Result<Vec<SocketAddr>, String> {
+        let found: Vec<SocketAddr> = tokio::net::lookup_host((self.host.as_str(), self.port)).await.map(Iterator::collect).unwrap_or_default();
+        match one_per_family(&found, self.ipv6.load(Ordering::Relaxed)) {
+            targets if targets.is_empty() => Err("The device’s address couldn’t be found.".into()),
+            targets => Ok(targets),
+        }
+    }
+
+    async fn socket(target: SocketAddr) -> Result<UdpSocket, String> {
+        let local: SocketAddr = if target.is_ipv4() { "0.0.0.0:0".parse().unwrap() } else { "[::]:0".parse().unwrap() };
         let socket = UdpSocket::bind(local).await.map_err(|_| "Dashledge couldn’t open an SNMP socket.")?;
         socket.connect(target).await.map_err(|_| "Dashledge couldn’t reach the device.")?;
         Ok(socket)
@@ -115,7 +122,23 @@ impl Agent {
 
     /// Sends `request` until `accept` takes a reply or the tries run out.
     async fn exchange<T>(&self, opts: Options, request: &[u8], mut accept: impl FnMut(&[u8]) -> Option<Result<T, String>>) -> Result<T, String> {
-        let socket = self.socket().await?;
+        let mut last = Err(NO_ANSWER.into());
+        for target in self.targets().await? {
+            match self.exchange_with(target, opts, request, &mut accept).await {
+                Ok(Some(result)) => {
+                    self.ipv6.store(target.is_ipv6(), Ordering::Relaxed);
+                    return result;
+                }
+                Ok(None) => last = Err(NO_ANSWER.into()),
+                Err(why) => last = Err(why),
+            }
+        }
+        last
+    }
+
+    /// `exchange` with one address; `None` when nothing there answered.
+    async fn exchange_with<T>(&self, target: SocketAddr, opts: Options, request: &[u8], accept: &mut impl FnMut(&[u8]) -> Option<Result<T, String>>) -> Result<Option<Result<T, String>>, String> {
+        let socket = Self::socket(target).await?;
         let mut buf = vec![0u8; ber::MAX_MESSAGE];
         for _ in 0..=opts.retries {
             socket.send(request).await.map_err(|_| "Dashledge couldn’t reach the device.")?;
@@ -129,15 +152,15 @@ impl Agent {
                 match tokio::time::timeout(left, socket.recv(&mut buf)).await {
                     Err(_) => break,
                     // A refused port (ICMP unreachable) surfaces as a receive error.
-                    Ok(Err(_)) => return Err(NO_ANSWER.into()),
+                    Ok(Err(_)) => return Ok(None),
                     Ok(Ok(n)) => match accept(&buf[..n]) {
-                        Some(result) => return result,
+                        Some(result) => return Ok(Some(result)),
                         None => strays += 1,
                     },
                 }
             }
         }
-        Err(NO_ANSWER.into())
+        Ok(None)
     }
 
     /// One request and its Response PDU.
@@ -272,6 +295,13 @@ impl Agent {
     }
 }
 
+/// A name often has both kinds of address, IPv6 first, while an SNMP agent listens on IPv4
+/// alone unless told otherwise. So ask IPv4 first, then IPv6; `ipv6` when that's the one
+/// that answered last time.
+fn one_per_family(found: &[SocketAddr], ipv6: bool) -> Vec<SocketAddr> {
+    [ipv6, !ipv6].into_iter().filter_map(|v6| found.iter().copied().find(|a| a.is_ipv6() == v6)).collect()
+}
+
 fn mask_bytes(bytes: &mut [u8], secret: &[u8]) {
     if secret.len() < 6 {
         if bytes == secret {
@@ -373,6 +403,22 @@ mod tests {
         });
         let values = run(&agent(port, "public"), Op::Get(vec![oid("1.3.6.1.2.1.1.5.0")]), quick()).unwrap();
         assert_eq!(values[0].value, Value::String(b"ok".to_vec()));
+    }
+
+    #[test]
+    fn an_agent_on_ipv4_answers_though_its_name_also_has_an_ipv6_address() {
+        let addrs: Vec<SocketAddr> = ["[fd00::1]:161", "[fd00::2]:161", "10.0.0.2:161", "10.0.0.3:161"].iter().map(|a| a.parse().unwrap()).collect();
+        assert_eq!(one_per_family(&addrs, false), [addrs[2], addrs[0]]);
+        assert_eq!(one_per_family(&addrs, true), [addrs[0], addrs[2]]);
+        assert_eq!(one_per_family(&addrs[..2], false), [addrs[0]]);
+        assert!(one_per_family(&[], false).is_empty());
+        // localhost's IPv6 address refuses the port; IPv4 answers, and is asked first from then on.
+        let port = responder(|request| vec![reply_to(request, vec![VarBind { oid: oid("1.3.6.1.2.1.1.5.0"), value: Value::String(b"host".to_vec()) }])]);
+        let url = reqwest::Url::parse(&format!("snmp://localhost:{port}")).unwrap();
+        let agent = Agent::new(&url, Security::Community(Zeroizing::new(b"public".to_vec()))).unwrap();
+        agent.ipv6.store(true, Ordering::Relaxed);
+        assert!(run(&agent, Op::Get(vec![oid("1.3.6.1.2.1.1.5.0")]), quick()).is_ok());
+        assert!(!agent.ipv6.load(Ordering::Relaxed), "it answered on IPv4");
     }
 
     #[test]

@@ -15,7 +15,7 @@
   // A reading that stops arriving for this long means the collector stopped.
   const OFFLINE_AFTER = 20000;
   let snapshot, offline = false, lastRead = 0, loading = false;
-  let prefs = {accounts: ['*'], names: {}, weekDial: true};
+  let prefs = {accounts: ['*'], names: {}, fiveHour: true, weekDial: true};
   let drawn = '', offered = '';
 
   function el(tag, cls = '', text = '') {
@@ -162,9 +162,12 @@
     return card;
   }
 
+  /** Every account with the windows this placement shows. */
+  const shown = now => accounts().map(a => M.shownAccount(a, prefs.fiveHour, now));
+
   function draw() {
-    const now = Date.now(), visible = M.visibleAccounts(accounts(), prefs);
-    const version = JSON.stringify([visible, prefs.names, prefs.weekDial, !!snapshot, offline, Math.floor(now / 60000)]);
+    const now = Date.now(), visible = M.visibleAccounts(shown(now), prefs);
+    const version = JSON.stringify([visible, prefs.names, prefs.fiveHour, prefs.weekDial, !!snapshot, offline, Math.floor(now / 60000)]);
     if (version === drawn) return;
     drawn = version;
     // Keep the user's place in a row of accounts across live updates.
@@ -187,7 +190,7 @@
   // the list or a status line changes, so an open settings sheet isn't redrawn every poll.
   function offer() {
     if (!snapshot) return;
-    const options = M.accountOptions(accounts(), Date.now(), context());
+    const options = M.accountOptions(shown(Date.now()), Date.now(), context());
     const key = JSON.stringify(options);
     if (key === offered) return;
     offered = key;
@@ -221,10 +224,11 @@
 
   host.subscribe(state => {
     const s = state.settings || {};
-    prefs = {accounts: Array.isArray(s.accounts) ? s.accounts : ['*'], names: s.names && typeof s.names === 'object' ? s.names : {}, weekDial: s.weekDial !== false};
+    prefs = {accounts: Array.isArray(s.accounts) ? s.accounts : ['*'], names: s.names && typeof s.names === 'object' ? s.names : {}, fiveHour: s.fiveHour !== false, weekDial: s.weekDial !== false};
     // Dials and meters follow the placement's Highlight color unless it keeps the providers' own.
     box.dataset.providerColors = String(s.providerColors === true);
     draw();
+    offer();
   });
   // Check now in the placement's settings: read every account again.
   host.settings.onRefresh(() => host.command('refresh').catch(() => {}));

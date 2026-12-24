@@ -3,7 +3,7 @@
 (function (root) {
 "use strict";
 
-const LOW = 25, CRITICAL = 10, WEEK = 10080;
+const LOW = 25, CRITICAL = 10, WEEK = 10080, FIVE_HOURS = 300;
 // A reading older than this is called out even if the collector didn't flag it.
 const OLD_READING = 10 * 60000;
 
@@ -17,6 +17,21 @@ function windowState(w, now) {
   const left = expired ? 100 : remaining(w);
   const level = left <= 0 ? 'out' : left <= CRITICAL ? 'critical' : left <= LOW ? 'low' : 'ok';
   return {left, expired, idle: !expired && w.used === 0 && !w.reset, level};
+}
+
+/** Providers don't always report a window's length, so its name counts too. */
+function isFiveHour(w) { return w.minutes === FIVE_HOURS || /(^|· )5-hour$/.test(w.label || ''); }
+
+/**
+ * An account as a placement shows it. Without the 5-hour allowance its windows are left out,
+ * unless the account has no other. One that is used up still sets `fiveHourOut`, so the tile
+ * can say why requests are refused.
+ */
+function shownAccount(a, fiveHour, now) {
+  if (fiveHour) return a;
+  const readable = (a.windows || []).filter(w => windowState(w, now)), rest = readable.filter(w => !isFiveHour(w));
+  if (!rest.length || rest.length === readable.length) return a;
+  return {...a, windows: rest, fiveHourOut: readable.some(w => isFiveHour(w) && windowState(w, now).level === 'out')};
 }
 
 /** The tightest window: least left, then the soonest reset. */
@@ -131,6 +146,7 @@ function visibleAccounts(all, prefs) {
 function badges(a) {
   const out = [];
   if (a.reached) out.push({tone: 'alert', text: 'Limit reached'});
+  else if (a.fiveHourOut) out.push({tone: 'alert', text: '5-hour limit reached'});
   if (a.resets > 0) out.push({tone: 'calm', text: a.resets === 1 ? '1 reset banked' : a.resets + ' resets banked'});
   return out;
 }
@@ -147,5 +163,5 @@ function accountOptions(all, now, context) {
   });
 }
 
-root.planModel = {LOW, CRITICAL, OLD_READING, remaining, windowState, primaryWindow, weekWindow, position, positionText, pace, until, ago, paceText, windowCaption, titles, accountStatus, visibleAccounts, badges, accountOptions};
+root.planModel = {LOW, CRITICAL, OLD_READING, remaining, windowState, shownAccount, primaryWindow, weekWindow, position, positionText, pace, until, ago, paceText, windowCaption, titles, accountStatus, visibleAccounts, badges, accountOptions};
 })(globalThis);

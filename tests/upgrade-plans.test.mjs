@@ -59,7 +59,7 @@ test('migrated settings resolve unchanged against the package schema', () => {
   const config = saved();
   migratePlanSettings(config);
   const schema = packageInfo.get('plans').settings.map(s => s.type === 'names' ? {...s, default: {}} : s);
-  for (const slot of config.pages[0].slots) assert.deepEqual(settingValues(schema, slot.packageSettings), {...slot.packageSettings, weekDial: true, providerColors: false}, slot.id);
+  for (const slot of config.pages[0].slots) assert.deepEqual(settingValues(schema, slot.packageSettings), {...slot.packageSettings, fiveHour: true, weekDial: true, providerColors: false}, slot.id);
 });
 
 test('AI Plan Monitor is a bundled package with the same kind and title', () => {

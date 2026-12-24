@@ -10,7 +10,7 @@ import vm from 'node:vm';
 
 // The view's model is a classic script (views load it with <script>); run it the same way.
 vm.runInThisContext(readFileSync(new URL('../widgets/packages/plans/view/plan-model.js',import.meta.url),'utf8'));
-const {accountOptions,accountStatus,badges,pace,paceText,position,positionText,primaryWindow,visibleAccounts,weekWindow,windowCaption,windowState}=globalThis.planModel;
+const {accountOptions,accountStatus,badges,pace,paceText,position,positionText,primaryWindow,shownAccount,visibleAccounts,weekWindow,windowCaption,windowState}=globalThis.planModel;
 
 test('Codex uses reported windows and preserves a genuine zero',()=>{
   assert.deepEqual(codexWindows({codex:{primary:{usedPercent:0,windowDurationMins:10080,resetsAt:123}},extra:{limitName:'Extra',primary:{usedPercent:67,windowDurationMins:300},secondary:{usedPercent:null}}}),[
@@ -241,4 +241,19 @@ test('MiniMax shows its text allowance, not the speech or image quotas beside it
   assert.deepEqual(minimaxRows({model_remains:[speech]}),[]);
   assert.deepEqual(minimaxRows(null),[]);
   assert.deepEqual([3,4,6].map(code=>minimaxRefusal({code})),['signedOut','limited','error']);
+});
+
+test('the 5-hour allowance can be left out of a placement', () => {
+  const now = Date.now(), week = {label: 'Weekly', used: 40, reset: now + 86400000, minutes: 10080};
+  const five = {label: '5-hour', used: 100, reset: now + 3600000, minutes: null};
+  const model = {provider: 'Claude', at: now, state: 'ok', windows: [five, week]};
+  assert.equal(shownAccount(model, true, now), model);
+  const shown = shownAccount(model, false, now);
+  assert.deepEqual([...shown.windows], [week]);
+  assert.equal(primaryWindow(shown.windows, now), week);
+  assert.equal(badges(shown)[0].text, '5-hour limit reached');
+  assert.equal(badges({...shown, reached: true}).length, 1);
+  assert.deepEqual([...shownAccount({windows: [{...week, label: 'Extra · 5-hour', minutes: 300}, week]}, false, now).windows], [week]);
+  const only = {windows: [five]};
+  assert.equal(shownAccount(only, false, now), only, 'an account with nothing else keeps it');
 });

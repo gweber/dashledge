@@ -3,7 +3,7 @@
   "id": "plans",
   "title": "AI Plan Monitor",
   "description": "Claude, Codex, Grok and MiniMax subscription limits, remaining allowance and local reset times.",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "category": "AI & development",
   "platforms": ["macos"],
   "icon": "view/icon.svg",
@@ -41,6 +41,13 @@
       "type": "names",
       "for": "accounts",
       "maxLength": 48
+    },
+    {
+      "id": "fiveHour",
+      "label": "5-hour allowance",
+      "type": "toggle",
+      "default": true,
+      "help": "Turn off to show only the longer limits, such as the week. An account whose only limit is 5-hour still shows it."
     },
     {
       "id": "weekDial",

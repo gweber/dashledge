@@ -21,6 +21,7 @@ import {blurFrames,deliverMetrics} from './package-bridge.js';
 import {editPackageSettings,settingValues} from './package-settings.js';
 import {applyTileColors,readPreview,PREVIEW_KEY} from './placement-colors.js';
 import {openSettingsAt} from './settings-route.js';
+import {touchHint,HINT_EVERY,QUIET_EVERY} from './touch-hint.js';
 import {applyWallpaper,wallpaperIds} from './page-wallpaper.js';
 import {desktopParams,desktopTarget,MISSING} from './desktop-host.js';
 import {TOUCH_TEST_KEY,TOUCH_RESULT_KEY,readRequest,placeTarget,judge} from './touch-test.js';
@@ -372,6 +373,22 @@ function touchTest(request){
   },{once:true});
 }
 window.addEventListener('storage',e=>{if(e.key===TOUCH_TEST_KEY){const request=readRequest(e.newValue);if(request)touchTest(request)}});
+// Missing touch access, told on the Edge itself. A finger still clicks as the mouse there.
+let hintRefusals=0;
+async function watchTouch(){
+  const {refusals,hint}=touchHint(await invoke('touch_status').catch(()=>null),hintRefusals);
+  hintRefusals=refusals;
+  const shown=document.querySelector('.touch-hint');
+  if(!hint)shown?.remove();
+  else if(!shown){
+    const box=el('div','touch-hint'),copy=el('div');box.setAttribute('role','status');
+    copy.append(el('strong','',hint.title),el('p','',hint.text));
+    box.append(copy,button('Open Settings',()=>openSettingsAt({tab:'Display'}).catch(()=>{}),'primary'),button('Hide',()=>{box.hidden=true}));
+    document.body.append(box);
+  }
+  setTimeout(watchTouch,refusals?HINT_EVERY:QUIET_EVERY);
+}
+if(onEdge())watchTouch();
 function applyPreferences(settings){
   prefs=settings;
   applyTheme(document.body,prefs.theme);

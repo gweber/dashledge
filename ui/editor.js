@@ -224,8 +224,8 @@ const badge=({label,tone})=>el('span','market-badge '+tone,label);
 function loadCatalogQuietly(){
   if(marketState.view||marketState.loading)return;
   marketState.loading=true;
-  invoke('marketplace_catalog',{refresh:false}).then(view=>{marketState.view=view;paintNav();if(['Overview','Updates','Widget Studio','Marketplace'].includes(tab))render()})
-    .catch(()=>{}).finally(()=>{marketState.loading=false});
+  invoke('marketplace_catalog',{refresh:false}).then(view=>{marketState.view=view;marketState.unreachable=false;paintNav();if(['Overview','Updates','Widget Studio','Marketplace'].includes(tab))render()})
+    .catch(()=>{marketState.unreachable=true;if(tab==='Updates')render()}).finally(()=>{marketState.loading=false});
 }
 // The one action that fixes a widget's state.
 function fixState(kind,state){
@@ -2432,7 +2432,7 @@ function updatesTab(){
   widgets.append(settingRow('Update widgets automatically',widgetAuto),
     el('small','sub','Only updates that ask for nothing new. Updates that ask for more access wait for you.'));
   const waiting=marketState.view?.plugins.filter(p=>p.update)||[];
-  if(!marketState.view)widgets.append(el('p','empty-info','Checking the Plugin Directory…'));
+  if(!marketState.view)widgets.append(el('p','empty-info',marketState.unreachable?'Couldn’t reach the Plugin Directory.':'Checking the Plugin Directory…'));
   else if(!waiting.length)widgets.append(el('p','empty-info','Every widget from the Plugin Directory is up to date.'));
   for(const plugin of waiting){
     const line=el('div','service-row'),info=el('div','service-identity');

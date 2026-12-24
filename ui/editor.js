@@ -1979,6 +1979,7 @@ function desktopCard(){
     for(const b of thumbBoxes(column.pins,column.key,monitor)){
       const pin=column.pins.find(p=>p.id===b.id),name=pinName(pin,config,kindTitle).title,kind=kindOf(pin);
       const box=button('',()=>{},'desk-box'+(b.page?' page':''));
+      box.dataset.pin=pin.id;box.dataset.space=column.key;
       box.append(kind?tag(kind):icon('pages'));
       box.title=name+' · drag to move it on '+(column.key==='every'?everyWhere:column.label);
       box.setAttribute('aria-label','Move '+name+' on '+(column.key==='every'?everyWhere:column.label)+'. Drag, or use the arrow keys.');
@@ -1990,7 +1991,11 @@ function desktopCard(){
       const send=done=>{
         const now=Date.now();if(!done&&now-sent<40)return;sent=now;
         invoke('desktop_pin_move',{id:pin.id,space:column.key,x:monitor.x+fx*monitor.width,y:monitor.y+fy*monitor.height,done})
-          .then(()=>done&&reloadPins().then(()=>draw(true))).catch(e=>notice(String(e.message||e)));
+          .then(()=>done&&reloadPins().then(()=>{
+            // The redraw replaces this box: arrow keys go on from the new one.
+            const focused=document.activeElement===box;draw(true);
+            if(focused)[...document.querySelectorAll('.desk-box')].find(b=>b.dataset.pin===pin.id&&b.dataset.space===column.key)?.focus({preventScroll:true});
+          })).catch(e=>notice(String(e.message||e)));
       };
       box.addEventListener('pointerdown',e=>{
         if(e.button!==0)return;e.preventDefault();e.stopPropagation();

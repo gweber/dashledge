@@ -193,3 +193,19 @@ test('in a package view, system touch scrolls with the finger and a tapped field
   assert.ok(sent.some(message=>message.type==='focus-window'));
   assert.equal(field.focused,1,'the tap itself left the field unfocused');
 });
+
+test('a finger whose lift never arrives leaves nothing pressed after the next touch',async()=>{
+  const source=await readFile(new URL('../ui/touch.js',import.meta.url),'utf8');
+  class Event{constructor(type,options){this.type=type;Object.assign(this,options)}}
+  const make=()=>{const classes=new Set();return {tagName:'BUTTON',classes,classList:{add:c=>classes.add(c),remove:c=>classes.delete(c)},isConnected:true,
+    closest(q){return q.startsWith('input')||q.startsWith('[')?null:this},dispatchEvent(){},click(){}}};
+  const a=make(),b=make(),view={PointerEvent:Event,MouseEvent:Event,getComputedStyle:()=>({overflowX:'hidden',overflowY:'hidden'})};
+  const doc={elementFromPoint:x=>x<100?a:b,querySelector:()=>null,defaultView:view};
+  a.ownerDocument=b.ownerDocument=doc;
+  const win={innerWidth:2560,innerHeight:720,addEventListener(){},dispatchEvent(){}};
+  vm.runInNewContext(source,{window:win,document:doc,CustomEvent:Event});
+  win.__edgeTouch('down',50,50);assert.ok(a.classes.has('edge-pressed'));
+  // The panel was unplugged here: no 'up'.
+  win.__edgeTouch('down',500,50);win.__edgeTouch('up',500,50);
+  assert.ok(!a.classes.has('edge-pressed'));assert.ok(!b.classes.has('edge-pressed'));
+});

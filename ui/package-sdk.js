@@ -358,6 +358,8 @@
   }
   function touch(kind, x, y, message) {
     if (kind === 'down') {
+      // A finger whose lift never arrived leaves nothing pressed (see release() in ui/touch.js).
+      (gesture?.range || gesture?.pressed)?.classList.remove('edge-pressed');
       const target = document.elementFromPoint(x, y);
       const pressed = target?.closest(interactive);
       pressed?.classList.add('edge-pressed');

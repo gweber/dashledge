@@ -137,11 +137,19 @@
     else if(lifted(g,x,y))openSelector();
     else if(!g.axis)page.tap(x,y);
   }
+  // The panel can go away under a finger (unplugged, direct touch turned off), so its lift
+  // never arrives. The next touch lets go of what that finger held: a control left pressed
+  // would stay highlighted, and the dashboard doesn't redraw a tile that has one.
+  function release(){
+    (gesture?.range||gesture?.pressed)?.classList.remove('edge-pressed');
+    gesture=null;
+  }
   window.__edgeTouch = (kind, x, y) => {
     const point = hit(x,y);
     window.dispatchEvent(new CustomEvent('edgetouch', {detail:{kind,x,y}}));
     // A web page Dashledge lays over a package's frame (`web-views.js`): the page gets the
     // touch, but a sideways swipe still turns Dashledge's page and the home strip still lifts.
+    if (kind === 'down') release();
     const page = kind === 'down' && point.remote && window.__webviewAt?.(x,y);
     if (page) {
       gesture = begin(point,x,y);

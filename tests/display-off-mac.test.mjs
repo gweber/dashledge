@@ -10,7 +10,7 @@ const displayTab = editor.slice(editor.indexOf('function displayTab('), editor.i
 
 test('off the Mac, the Display tab leaves out the Dock, and Windows the direct touch controls', () => {
   assert.ok(displayTab.length > 1000, 'found the Display tab');
-  assert.match(displayTab, /cards\.append\(touch,\.\.\.\(onMac\?\[dock\]:\[\]\),preview\)/);
+  assert.match(displayTab, /cards\.append\(touch,\.\.\.\(onMac\?\[dock\]:\[\]\),pages,preview\)/);
   assert.match(displayTab, /if\(onMac\|\|system==='linux'\)touch\.append\(cardHead\('Touch',touchBadge\),\s*line\('Direct touch'/);
   assert.match(displayTab, /if\(onMac\)\{\s*drawDock\(d\);\s*permission\.replaceChildren\(permissionRow\('Input Monitoring'/);
   assert.match(displayTab, /\}else if\(system==='linux'\)drawLinuxAccess\(d,prefs\);/, 'Linux shows the udev rule instead');

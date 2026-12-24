@@ -4,6 +4,7 @@
 //   state   theme, display name and instance details (window.Dashledge.subscribe)
 //   touch   touches from the Edge, replayed as pointer events, scrolls and taps
 //   blur    the page holding the view was hidden
+//   activity how much the view may do: running, passing (just swiped to) or paused
 //   reply   the answer to window.Dashledge.command()
 //   metrics this Mac's readings, for views that declare mac.metrics
 //   refresh Check now in the placement's settings, for views that declare settings.choices
@@ -14,6 +15,57 @@
   const host = window.parent;
   if (host === window) return;
   const send = message => host.postMessage({dashledge: 1, ...message}, '*');
+
+  // ---- Pausing. A page that isn't showing behaves like a browser's background tab: no
+  // animation frames or CSS animations, timers at most once a second, and document.hidden
+  // is true. Messages (data, metrics, streams) keep arriving, so no history gets a gap.
+  // These wrap the browser's own functions before any script of the view runs.
+  const SLOW = 1000;
+  let level = 'running', setLevel = next => { level = next; };
+  const draws = () => level !== 'paused', works = () => level === 'running';
+  if (window.requestAnimationFrame) {
+    const request = window.requestAnimationFrame.bind(window), cancel = window.cancelAnimationFrame.bind(window);
+    const later = window.setTimeout.bind(window), every = window.setInterval.bind(window);
+    const held = new Map(), moved = new Map(); // held ID → callback, then → the browser's ID
+    let nextHeld = -1;
+    window.requestAnimationFrame = callback => {
+      if (draws() || typeof callback !== 'function') return request(callback);
+      held.set(nextHeld, callback);
+      return nextHeld--;
+    };
+    window.cancelAnimationFrame = id => {
+      if (held.delete(id)) return;
+      if (moved.has(id)) { cancel(moved.get(id)); moved.delete(id); } else cancel(id);
+    };
+    window.setTimeout = (callback, delay, ...args) => later(callback, works() ? delay : Math.max(SLOW, Number(delay) || 0), ...args);
+    window.setInterval = (callback, delay, ...args) => {
+      if (typeof callback !== 'function' || Number(delay) >= SLOW) return every(callback, delay, ...args);
+      let ran = -Infinity;
+      return every(() => {
+        const now = performance.now();
+        if (!works() && now - ran < SLOW) return;
+        ran = now;
+        callback(...args);
+      }, delay);
+    };
+    const still = document.createElement('style');
+    still.textContent = '*,*::before,*::after{animation-play-state:paused!important}';
+    const covered = Object.getOwnPropertyDescriptor(Document.prototype, 'hidden').get;
+    const hidden = () => !works() || covered.call(document);
+    Object.defineProperty(document, 'hidden', {configurable: true, get: hidden});
+    Object.defineProperty(document, 'visibilityState', {configurable: true, get: () => hidden() ? 'hidden' : 'visible'});
+    setLevel = next => {
+      const before = document.hidden;
+      level = next;
+      if (draws()) {
+        still.remove();
+        const waiting = [...held];
+        held.clear();
+        for (const [id, callback] of waiting) moved.set(id, request(time => { moved.delete(id); callback(time); }));
+      } else (document.head || document.documentElement).append(still);
+      if (document.hidden !== before) document.dispatchEvent(new Event('visibilitychange', {bubbles: true}));
+    };
+  }
   let state = {instanceID: '', touchMode: false, displayName: '',
     theme: {mode: 'dark', id: 'dashledge', name: 'Dashledge', primary: '#edf0e6', accent: '#f88d4f',
       background: '#0c0e0e', surface: '#141817', line: '#343936', track: '#242a2a', radius: 15, font: '-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif'}};
@@ -524,6 +576,8 @@
       const next = message.state && typeof message.state === 'object' ? message.state : {};
       webviewState = {shown: next.shown === true, reason: String(next.reason ?? ''), direct: next.direct === true, host: String(next.host ?? '')};
       for (const callback of webviewListeners) callback({...webviewState});
+    } else if (message.type === 'activity') {
+      if (['running', 'passing', 'paused'].includes(message.level) && message.level !== level) setLevel(message.level);
     } else if (message.type === 'blur') {
       window.dispatchEvent(new Event('blur'));
     } else if (message.type === 'reply') {

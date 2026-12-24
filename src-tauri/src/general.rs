@@ -30,6 +30,8 @@ pub struct General {
     pub direct_touch: bool,
     pub display: String,
     pub auto_updates: bool,
+    /// Pages that aren't showing stop drawing (`ui/page-activity.js`). A page can differ.
+    pub pause_hidden: bool,
     /// Keep the macOS Dock off the Edge (see `dock_lock.rs`).
     pub dock_lock: bool,
     /// USB vendor and product IDs of the touchscreen to take over; 0 means the
@@ -53,6 +55,7 @@ impl Default for General {
             direct_touch: true,
             display: String::new(),
             auto_updates: true,
+            pause_hidden: true,
             dock_lock: false,
             touch_vendor: 0,
             touch_product: 0,
@@ -266,6 +269,7 @@ mod load_tests {
         std::fs::write(&file, "{\"focusMinutes\":50}").unwrap();
         assert_eq!(load(&file).unwrap().focus_minutes, 50);
         assert_eq!(load(&file).unwrap().theme, "dashledge", "preferences from before themes");
+        assert!(load(&file).unwrap().pause_hidden, "preferences from before pausing");
         std::fs::write(&file, "{\"theme\":\"midnight\"}").unwrap();
         assert_eq!(load(&file).unwrap().theme, "midnight");
         std::fs::write(&file, "{\"nightMode\":\"schedule\",\"nightFrom\":\"21:30\"}").unwrap();

@@ -114,6 +114,16 @@ The validator refuses a collector in an installed or unpacked package. A view on
 - On Windows the panel stays the system's touchscreen, so touches reach the Edge and its frames as native pointer events instead of replays. `ui/touch.js` and the SDK each add `touch-action: none !important` to every element (`noPan`), because WebView2 otherwise cancels a horizontal drag with `pointercancel` to pan, and they scroll for `pointerType === 'touch'` themselves, as the replay does. The Edge window is not focusable (`WS_EX_NOACTIVATE`), so a tap doesn't take the keyboard from another app. A subclass on its window (`touch::win::watch`) sees each touch go down, and Rust calls `__edgeTouched(x, y)`, which stamps `__lastTouch` on the frame under the finger, so the bridge's touch gate works as with replays. A touch tap on a text field sends `focus-window`, which makes the window focusable and brings it forward until it loses focus.
 - The view CSP names `tauri://localhost` explicitly. `'self'` blocks every script in an opaque-origin frame.
 
+### Pages that aren't showing
+
+The dashboard keeps every page mounted, so a swipe shows it at once. `ui/page-activity.js` gives each page a level, from General's `pauseHidden` and the page's own `whenHidden` (`pause`, `run`, or absent to follow General). The dashboard writes it to the grid's `data-activity`, and `paceFrames` in `ui/package-bridge.js` sends it to the page's views as an `activity` message; a view that loads later gets it after `ready`.
+
+- `paused`: the SDK holds animation frames and CSS animations, runs timers at most once a second and reports `document.hidden`.
+- `passing`: the page was just swiped to. It draws, but still counts as hidden for `SETTLE_MS`, so a page swiped past doesn't start its requests.
+- `running`: nothing is held.
+
+Only the view rests. Feeds, connectors and `read_metrics` carry on in Rust, and their messages still reach a paused view, so no history gets a gap. The SDK wraps the timer functions before any script of the view runs, so keep it the first script in `<head>`.
+
 ### Views on the desktop
 
 A page, or one section, can be pinned to the desktop on the Mac, Windows and Linux (`src-tauri/src/desktop_pins.rs`). Its window loads `ui/desktop.html?host=desktop&page=<id>[&slot=<id>]`, which frames the ordinary dashboard. `ui/desktop-host.js` makes that dashboard show only the pinned page or section, never read or change the Edge's current page, and draw a section at the size it has on the Edge's page. Views can't tell the difference and need nothing new: the bridge, the CSP and every permission check are the same. Two things differ for a view:

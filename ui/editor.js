@@ -38,6 +38,7 @@ import {ROUTE_KEY,takeSettingsRoute,settingsTarget} from './settings-route.js';
 import {appendPage,assignWidget,pickWidget} from './page-actions.js';
 import {presets,titles,id,resize,resizePlan,resizeMoving,freeSections,split,removeSection,swapSections,dockSection,dividers,moveDivider,regions,layout,plugin,movePage,duplicatePage} from './model.js';
 import {dismissMenus} from './menus.js';
+import {WHEN_HIDDEN} from './page-activity.js';
 import {pageWallpaper,wallpaperUrl,tileAlpha,TILE_STYLES,DEFAULT_DIM,DEFAULT_TILES} from './page-wallpaper.js';
 import {addBundledDmdPage,ensure,state,current,activate,save,invoke,el,button,field,select} from './common.js';
 import {loadPackages,packageInfo,installedPackages} from './packages.js';
@@ -303,6 +304,7 @@ function pageControls(p){
     button('Move left',()=>move(-1)),button('Move right',()=>move(1)),
     button('Duplicate',()=>change(()=>{const copy=duplicatePage(config,p);chosen=copy.id;index=0;activate(copy)})),
     button('Wallpaper…',()=>editWallpaper(p.id)),
+    button('When not showing…',()=>editWhenHidden(p.id)),
     button('Pin to desktop…',()=>pinFrom({page:p.id,slot:''})),
     button('Delete',()=>{if(config.pages.length===1)return notice('Keep at least one page.');formDialog('Delete '+p.name+'?',[el('p','sub','Undo can restore this page.')],()=>change(()=>{const at=config.pages.findIndex(v=>v.id===p.id);if(at<0)throw Error('That page is gone.');config.pages.splice(at,1);chosen=config.pages[0].id;index=0;activate(page())}))}),
     ));
@@ -314,6 +316,13 @@ function pageControls(p){
   const r=row(options,undoButton);
   if(pinned){const b=button(pinned,()=>go('Desktop'),'market-badge ok layouts-pinned');b.title='Manage in Desktop';r.append(b)}
   return r;
+}
+// What a page does while another one shows: rest, keep running, or follow Display & touch.
+function editWhenHidden(pageId){
+  const p=config.pages.find(v=>v.id===pageId),choice=select(WHEN_HIDDEN,p.whenHidden||'',()=>{});
+  formDialog('When '+p.name+' isn’t showing',[field('This page',choice),
+    el('p','sub','A paused page stops drawing until you swipe to it. Its readings and history carry on. Display & touch '+(general().pauseHidden===false?'keeps pages running':'pauses pages')+' at the moment.')],
+  ()=>{if(!change(()=>{const target=config.pages.find(v=>v.id===pageId);if(!target)throw Error('That page is gone.');if(choice.value)target.whenHidden=choice.value;else delete target.whenHidden}))throw Error('The choice wasn’t saved.')});
 }
 // A page's wallpaper: a picture, how dark it sits behind the page, and how much of it shows
 // through the tiles. The sample shows the draft; Save applies it, so Undo can take it back.
@@ -2317,6 +2326,10 @@ function displayTab(){
 
   preview.append(cardHead('Window preview',el('span')),el('p','sub','A floating 32:9 window on '+thisComputerLower+'. It works whether the Edge is on or off, so you can try pages without the display.'),previewButton());
 
+  const pages=el('section','panel desk-card');
+  pages.append(cardHead('Pages',el('span')),line('Pause pages that aren’t showing',preference('pauseHidden','checkbox'),'They stop drawing until you swipe to them. Readings and history carry on.'),
+    el('p','sub','Each page can differ: Edge → Page options → When not showing…'));
+
   // The map: every display where the system places it. The one Dashledge shows on is dark;
   // clicking another moves Dashledge there.
   const output=async on=>{try{await invoke('set_edge_output',{enabled:on});refresh()}catch(e){notice(String(e))}};
@@ -2401,7 +2414,7 @@ function displayTab(){
   const refresh=()=>Promise.all([invoke('display_info'),(onMac?invoke('mac_access').catch(()=>signals.access):null),reloadPins().catch(()=>desktopPins)])
     .then(([d,access])=>{signals.display=d;signals.access=access;draw(d)}).catch(e=>{status.textContent=String(e)});
   // The Dock card is the macOS Dock's; other systems have none to hold back.
-  const cards=el('div','desk-cards');cards.append(touch,...(onMac?[dock]:[]),preview);
+  const cards=el('div','desk-cards');cards.append(touch,...(onMac?[dock]:[]),pages,preview);
   main.append(hero,cards);
   if(signals.display)draw(signals.display);
   refresh();

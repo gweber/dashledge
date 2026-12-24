@@ -17,7 +17,8 @@ import {addBundledDmdPage,ensure,state,current,activate,save,invoke,el,button,nu
 import {loadPackages,nativeViewport,packageInfo,installedPackages} from './packages.js';
 import {syncInstalled} from './widget-catalog.js';
 import {widgetState} from './widget-state.js';
-import {blurFrames,deliverMetrics} from './package-bridge.js';
+import {blurFrames,deliverMetrics,paceFrames} from './package-bridge.js';
+import {pageActivity} from './page-activity.js';
 import {editPackageSettings,settingValues} from './package-settings.js';
 import {applyTileColors,readPreview,PREVIEW_KEY} from './placement-colors.js';
 import {openSettingsAt} from './settings-route.js';
@@ -222,6 +223,12 @@ function drawTile(t){
 // Keeping the iframe in the document also avoids WebKit reloading it on reattachment.
 const mountedPages=new Map();
 function conceal(grid){blurFrames(grid)}
+// Pages that aren't showing rest, unless the user keeps them running. The level sits on the
+// grid too, for a view that loads or reconnects later.
+const activity=pageActivity((id,level)=>{
+  const grid=mountedPages.get(id)?.grid;
+  if(grid){grid.dataset.activity=level;paceFrames(grid,level)}
+});
 function removePage(view){
   conceal(view.grid);
   for(const tile of view.tiles){tile.dispose?.();tile.readings?.forEach(reading=>reading.stop())}
@@ -274,7 +281,7 @@ function mount(){
     const signature=JSON.stringify([p.slots.map(({packageSettings,colors,...slot})=>slot),p.slots.map(s=>originalKinds.includes(s.kind)
       ?widgetSources(s.kind,s.source,config.sources)
       :[plugin(s),config.sources.find(v=>v.id===s.source),packageConnections(s,plugin(s),config.sources)])]);
-    if(view&&view.signature!==signature){removePage(view);view=null}
+    if(view&&view.signature!==signature){removePage(view);activity.drop(p.id);view=null}
     if(view)view.tiles.forEach((tile,i)=>{
       const next=p.slots[i];
       if(JSON.stringify(next.packageSettings)!==JSON.stringify(tile.slot.packageSettings))tile.dispose?.settings?.(shown(next).packageSettings);
@@ -295,6 +302,7 @@ function mount(){
     if(p.id===page.id){view.grid.hidden=false;tiles=view.tiles;tiles.forEach(drawTile)}
     else if(!view.grid.hidden){conceal(view.grid);view.grid.hidden=true}
   }
+  activity.update(shownPages,page.id,prefs);
   if($('#picker')?.open)renderPages();
   const usedFeeds=new Set([...mountedPages.values()].flatMap(v=>v.tiles.map(t=>t.feed)));
   for(const key of feeds.keys())if(!usedFeeds.has(key))feeds.delete(key);

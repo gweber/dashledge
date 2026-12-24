@@ -534,6 +534,7 @@ export async function handleMessage(entry, message) {
       for (const url of entry.media) invoke('package_media_close', {id: entry.feed, viewer: entry.viewer, url}).catch(() => {});
       entry.media.clear();
       post(entry, {type: 'state', state: packageState(entry)});
+      if (activityOf(entry) !== 'running') post(entry, {type: 'activity', level: activityOf(entry)});
       if (entry.data) post(entry, {type: 'data', ...entry.data});
       return;
     case 'gesture':
@@ -729,6 +730,12 @@ export function blurFrames(root) {
     if (entry) post(entry, {type: 'blur'});
     else if (frame.contentDocument) frame.contentWindow.dispatchEvent(new frame.contentWindow.Event('blur'));
   }
+}
+
+// How much the page holding a frame may do (`ui/page-activity.js`).
+const activityOf = entry => entry.frame.closest?.('[data-activity]')?.dataset.activity || 'running';
+export function paceFrames(root, level) {
+  for (const entry of entries) if (entry.ready && root.contains(entry.frame)) post(entry, {type: 'activity', level});
 }
 
 export const isPackageWindow = win => frames.has(win);

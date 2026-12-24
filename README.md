@@ -150,6 +150,8 @@ On Windows and Linux, **Settings → This computer → Display & touch** lists y
 
   Turn direct touch off and the panel goes back to your desktop, which maps it to its screen. On X11, `xinput map-to-output` does that by hand.
 
+Pages that aren’t showing pause: they stop drawing until you swipe to them, and a page you only swipe past doesn’t start loading. Readings keep coming in, so charts have no gaps. Turn this off with **Pause pages that aren’t showing** in the **Pages** card of the same tab, or choose per page in **Settings → Edge → Page options → When not showing…**.
+
 If the macOS Dock keeps jumping onto the EDGE, turn on **Keep the Dock off the Edge** in the **Dock** card of the same tab. While it works, the map outlines the EDGE with a dashed line where the pointer is held back. It holds the pointer a few points short of the EDGE’s Dock-side edge, so the Dock stays on your main display. It needs Accessibility (Device Control and Data Access on macOS 27), and it only works when part of your main display’s Dock-side edge has no display beyond it. The panel explains your arrangement and how to fix it.
 
 #### Use another touch monitor
@@ -335,7 +337,7 @@ Click the menu-bar icon to open Settings. Four tabs run across the top, with **O
 | **Widgets → Installed** | Every widget by category. A widget’s page holds its named connections and defaults. |
 | **Widgets → Plugin Directory** | Reviewed plugins to install, and updates that need your approval. |
 | **Connections** | Saved connections grouped by server, shared accounts such as Slack, and, on the Mac, macOS permissions. |
-| **This Mac → Display & touch** | Which screen is the EDGE, **Show on the Edge**, which touchscreen to take over, direct touch, **Test touch**, **Keep the Dock off the Edge**, **Show Window Preview**. Its map outlines what’s pinned to the Desktop in front. |
+| **This Mac → Display & touch** | Which screen is the EDGE, **Show on the Edge**, which touchscreen to take over, direct touch, **Test touch**, **Keep the Dock off the Edge**, **Pause pages that aren’t showing**, **Show Window Preview**. Its map outlines what’s pinned to the Desktop in front. |
 | **Desktop** | Widgets and pages pinned to your desktop, one column per Desktop (one, **Your desktop**, on Windows and Linux): **+ Add** and **×** in each, and **⋯** to choose Desktops, show above windows or reset a position. |
 | **This Mac → Appearance** | The theme every widget follows, and its highlight and text colors, from swatches or your own. **Night** shows another theme while macOS is in Dark Mode, or between two times. A placement can have its own theme and colors in its card. |
 | **This Mac → Voice** | Mac only. Spoken reminders and widget speech with Kokoro, a natural voice that runs entirely on this Mac. Download the voices, pick one, set the volume and quiet hours. Nothing is spoken until you install the voices, and nothing said is sent anywhere. |

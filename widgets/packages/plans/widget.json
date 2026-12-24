@@ -3,13 +3,14 @@
   "id": "plans",
   "title": "AI Plan Monitor",
   "description": "Claude and Codex subscription limits, remaining allowance and local reset times.",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "category": "AI & development",
   "platforms": ["macos"],
   "icon": "view/icon.svg",
   "view": {
     "entry": "view/index.html",
-    "viewport": "native"
+    "viewport": "native",
+    "theme": true
   },
   "collector": {
     "entry": "collector/collect.mjs",
@@ -40,6 +41,13 @@
       "type": "names",
       "for": "accounts",
       "maxLength": 48
+    },
+    {
+      "id": "providerColors",
+      "label": "Provider colors",
+      "type": "toggle",
+      "default": false,
+      "help": "Draw Claude in orange and Codex in blue instead of this placement’s Highlight color."
     }
   ]
 }

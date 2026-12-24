@@ -42,6 +42,7 @@ test('a placement offers only the colors its widget shows', () => {
   for (const kind of ['spotify', 'markets', 'empty']) assert.deepEqual(colorKeys(kind), [], kind);
   assert.deepEqual(colorKeys('slackmentions', {slack: true}), []);
   assert.deepEqual(colorKeys('omlx', {bundled: packageInfo.get('omlx')}), ['accent', 'primary']);
+  assert.deepEqual(colorKeys('plans', {bundled: packageInfo.get('plans')}), ['accent', 'primary'], 'AI Plan Monitor offers what a GPU tile does');
 });
 
 test('a package offers only the colors its manifest lists', () => {

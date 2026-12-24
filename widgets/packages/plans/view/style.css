@@ -1,20 +1,25 @@
 /* Account instruments use the actual Edge viewport and collapse independently in a tile. */
 html,body{height:100%;margin:0;background:#0b1019}
+/* --text and --accent are this placement's colors, else the app's (Appearance). Quieter text
+   is the same color mixed into the background, so a chosen text color reaches every line. */
 .pm-widget{
+  --fg:var(--text,#edf0e6);--soft:color-mix(in srgb,var(--fg) 90%,#0b1019);--sub:color-mix(in srgb,var(--fg) 80%,#0b1019);--dim:color-mix(in srgb,var(--fg) 68%,#0b1019);
   box-sizing:border-box;height:100%;container-type:size;display:flex;flex-direction:column;align-items:stretch;gap:clamp(6px,2cqh,16px);
   padding:clamp(8px,2.5cqh,22px) clamp(12px,2cqw,48px);overflow:hidden;
-  border:0;border-radius:0;box-shadow:none;background:#0b1019;color:#f5f7fc;font-family:-apple-system,BlinkMacSystemFont,sans-serif;font-variant-numeric:tabular-nums
+  border:0;border-radius:0;box-shadow:none;background:#0b1019;color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,sans-serif;font-variant-numeric:tabular-nums
 }
 .pm-accounts{display:grid;flex:1;min-height:0;grid-auto-flow:column;grid-auto-columns:minmax(min(100%,clamp(255px,23cqw,550px)),1fr);gap:clamp(8px,1.2cqw,26px);overflow:auto;scroll-snap-type:x proximity}
 
 /* One account */
 .pm-widget .pm-account{
-  --ink:#ffae86;--level:var(--ink);
+  --ink:var(--accent,#f88d4f);--level:var(--ink);
   display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:clamp(5px,1.5cqh,12px);
   min-width:0;min-height:0;padding:clamp(10px,3.3cqh,28px);overflow:hidden;
-  color:#fff7ee;text-align:left;scroll-snap-align:start;line-height:1.17
+  color:var(--fg);text-align:left;scroll-snap-align:start;line-height:1.17
 }
-.pm-widget .pm-account[data-provider=Codex]{--ink:#8ecfff}
+/* The placement's Provider colors setting: each provider keeps a color of its own. */
+.pm-widget[data-provider-colors=true] .pm-account{--ink:#ffae86}
+.pm-widget[data-provider-colors=true] .pm-account[data-provider=Codex]{--ink:#8ecfff}
 /* Low allowances change color so they read from across the desk. */
 .pm-account[data-level=low]{--level:#ffc94d}
 .pm-account[data-level=critical],.pm-account[data-level=out]{--level:#ff6f6f}
@@ -26,7 +31,7 @@ html,body{height:100%;margin:0;background:#0b1019}
 .pm-idtop{display:flex;align-items:center;gap:.45em;min-width:0}
 .pm-idtext strong{font-size:clamp(18px,4.4cqh,34px);letter-spacing:-.025em;white-space:nowrap}
 .pm-plan{flex:none;padding:.12em .5em;border-radius:999px;border:1px solid color-mix(in srgb,var(--ink) 55%,transparent);color:var(--ink);font-size:clamp(11px,2.2cqh,17px);font-weight:650;letter-spacing:.02em}
-.pm-alias{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#c4ccd8;font-size:clamp(13px,2.6cqh,20px)}
+.pm-alias{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--sub);font-size:clamp(13px,2.6cqh,20px)}
 
 .pm-instrument{display:flex;flex:1;min-height:0;flex-direction:column;align-items:center;justify-content:center;gap:clamp(2px,1cqh,8px)}
 .pm-dial{flex:0 1 auto;position:relative;height:clamp(70px,34cqh,245px);max-height:68%;min-height:0;aspect-ratio:1;max-width:100%;display:grid;place-items:center}
@@ -36,36 +41,36 @@ html,body{height:100%;margin:0;background:#0b1019}
 @media (prefers-reduced-motion:no-preference){.pm-arc{transition:background .6s}}
 .pm-dial-center{display:grid;justify-items:center;place-content:center;line-height:1}
 /* Room for "100" so the dial's center never shifts as the reading changes. */
-.pm-value{display:flex;align-items:baseline;justify-content:center;min-width:2.6ch;color:#fff;font-size:clamp(23px,8.7cqh,68px);letter-spacing:-.055em}
+.pm-value{display:flex;align-items:baseline;justify-content:center;min-width:2.6ch;color:var(--fg);font-size:clamp(23px,8.7cqh,68px);letter-spacing:-.055em}
 .pm-value small{color:var(--level);font-weight:600;font-size:.41em;letter-spacing:0}
-.pm-dial-label{font-size:clamp(12px,2.5cqh,20px);color:#ccd3df}
-.pm-no-reading{color:#afbac6;font-size:clamp(22px,8cqh,58px)}
+.pm-dial-label{font-size:clamp(12px,2.5cqh,20px);color:var(--sub)}
+.pm-no-reading{color:var(--dim);font-size:clamp(22px,8cqh,58px)}
 
 .pm-summary{display:grid;gap:4px;text-align:center;min-width:0}
 .pm-caption{font-size:clamp(16px,3.9cqh,30px);line-height:1.08;letter-spacing:-.025em}
-.pm-reset{color:#cad2df;font-size:clamp(13px,2.8cqh,21px);line-height:1.22;text-wrap:balance}
-.pm-guidance{color:#e6ebf2;overflow-wrap:anywhere}
-.pm-pace{color:#aeb8c6;font-size:clamp(12px,2.5cqh,19px);line-height:1.2;text-wrap:balance}
+.pm-reset{color:var(--sub);font-size:clamp(13px,2.8cqh,21px);line-height:1.22;text-wrap:balance}
+.pm-guidance{color:var(--soft);overflow-wrap:anywhere}
+.pm-pace{color:var(--dim);font-size:clamp(12px,2.5cqh,19px);line-height:1.2;text-wrap:balance}
 .pm-pace[data-warn=true]{color:#ffc94d}
 
 .pm-meters{display:grid;gap:clamp(6px,1.8cqh,16px)}
 .pm-window{--fill:var(--ink)}
 .pm-window[data-level=low]{--fill:#ffc94d}.pm-window[data-level=critical],.pm-window[data-level=out]{--fill:#ff6f6f}
-.pm-window-label{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:clamp(13px,2.8cqh,22px);color:#e3e7ef}
+.pm-window-label{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:clamp(13px,2.8cqh,22px);color:var(--soft)}
 .pm-window-label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pm-window-label b{white-space:nowrap}
 .pm-track{margin-top:6px;height:clamp(4px,.9cqh,7px);border-radius:9px;background:#ffffff26;overflow:hidden}
 .pm-track i{display:block;height:100%;border-radius:inherit;background:var(--fill)}
-.pm-when{display:block;margin-top:3px;color:#9fa9b7;font-size:clamp(11px,2.2cqh,17px)}
+.pm-when{display:block;margin-top:3px;color:var(--dim);font-size:clamp(11px,2.2cqh,17px)}
 
 .pm-foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-width:0}
-.pm-stamp{color:#c4ccd8;font-size:clamp(13px,2.6cqh,20px)}
+.pm-stamp{color:var(--sub);font-size:clamp(13px,2.6cqh,20px)}
 .pm-stamp[data-tone=warn]{color:#ffc94d}
-.pm-chip{padding:.15em .6em;border-radius:999px;background:#ffffff14;color:#dfe5ee;font-size:clamp(11px,2.2cqh,17px);white-space:nowrap}
+.pm-chip{padding:.15em .6em;border-radius:999px;background:#ffffff14;color:var(--soft);font-size:clamp(11px,2.2cqh,17px);white-space:nowrap}
 .pm-chip[data-tone=alert]{background:#ff6f6f2e;color:#ffb3b3}
 .pm-stale{margin:0;color:#d9c48e;font-size:clamp(12px,2.3cqh,17px);line-height:1.2}
 
-.pm-empty{display:grid;place-content:center;gap:8px;text-align:center;color:#c4ccd8;font-size:clamp(14px,3cqh,22px)}
-.pm-empty strong{color:#fff;font-size:clamp(17px,4cqh,30px)}
+.pm-empty{display:grid;place-content:center;gap:8px;text-align:center;color:var(--sub);font-size:clamp(14px,3cqh,22px)}
+.pm-empty strong{color:var(--fg);font-size:clamp(17px,4cqh,30px)}
 
 /* One account on a wide tile: the dial on the left, its detail on the right. */
 @container(min-width:850px) and (min-height:300px){

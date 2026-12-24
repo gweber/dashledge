@@ -187,6 +187,8 @@
   host.subscribe(state => {
     const s = state.settings || {};
     prefs = {accounts: Array.isArray(s.accounts) ? s.accounts : ['*'], names: s.names && typeof s.names === 'object' ? s.names : {}};
+    // Dials and meters follow the placement's Highlight color unless it keeps the providers' own.
+    box.dataset.providerColors = String(s.providerColors === true);
     draw();
   });
   // Check now in the placement's settings: read every account again.

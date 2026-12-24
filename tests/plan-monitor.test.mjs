@@ -174,3 +174,11 @@ test('accounts are offered to settings with the status the tile shows',()=>{
   assert.equal(options[1].label,'Codex · Current account');
   assert.match(options[1].detail,/^Not signed in/);
 });
+test('the tile draws in the placement’s colors and keeps provider colors as a choice',()=>{
+  const css=readFileSync(new URL('../widgets/packages/plans/view/style.css',import.meta.url),'utf8');
+  assert.match(css,/--fg:var\(--text,/);
+  assert.match(css,/\.pm-account\{\s*--ink:var\(--accent,/);
+  // A provider's own color applies only under the setting, or the Highlight picker would change nothing.
+  for(const color of ['#ffae86','#8ecfff'])for(const line of css.split('\n').filter(l=>l.includes(color)))
+    assert.ok(line.startsWith('.pm-widget[data-provider-colors=true]'),line);
+});

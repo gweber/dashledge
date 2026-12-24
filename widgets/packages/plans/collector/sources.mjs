@@ -32,6 +32,8 @@ function limit(label, used, reset, minutes = null) {
 export function planName(value) {
   if (typeof value !== 'string' || !value.trim()) return null;
   const key = value.trim().toLowerCase();
+  // Codex says this when it doesn't recognize the account's plan.
+  if (key === 'unknown') return null;
   const known = {max:'Max', pro:'Pro', plus:'Plus', team:'Team', enterprise:'Enterprise', business:'Business', edu:'Edu', free:'Free'};
   return known[key] || key.replace(/(^|[_\s-])(\w)/g, (_, sep, c) => (sep ? ' ' : '') + c.toUpperCase()).slice(0, 24);
 }

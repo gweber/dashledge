@@ -25,6 +25,7 @@ test('Codex details carry the plan, a reached limit and banked resets only',()=>
 test('plan names are the marketed ones and never invented',()=>{
   assert.equal(planName('max'),'Max');
   assert.equal(planName('enterprise_plus'),'Enterprise Plus');
+  assert.equal(planName('unknown'),null);
   assert.equal(planName(''),null);
   assert.equal(planName(null),null);
 });

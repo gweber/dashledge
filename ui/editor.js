@@ -666,6 +666,7 @@ function pageStrip(p){
         option.append(el('span','page-number',String(at+1)),el('span','page-name',item.name),widgetIcons(item));
         option.title=(names.length?names.join(', '):'No widgets')+'\nDouble-click to rename'+(query?'':'. Drag to reorder.');
         option.ondblclick=e=>{e.preventDefault();clearTimeout(choosing);nameDialog('Rename page',item.name,name=>renamePage(item.id,name))};
+        option.ondblclick=e=>{e.preventDefault();clearTimeout(choosing);nameDialog('Rename page',item.name,name=>change(()=>{item.name=name}))};
         // Reordering a filtered list would be ambiguous, so only the full list drags.
         if(!query){
           option.addEventListener('pointerdown',e=>reorderDrag(e,option,list,options,to=>change(()=>movePage(config,item.id,to)),

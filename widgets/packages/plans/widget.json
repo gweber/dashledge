@@ -3,7 +3,7 @@
   "id": "plans",
   "title": "AI Plan Monitor",
   "description": "Claude, Codex, Grok and MiniMax subscription limits, remaining allowance and local reset times.",
-  "version": "2.6.0",
+  "version": "2.7.0",
   "category": "AI & development",
   "platforms": ["macos"],
   "icon": "view/icon.svg",
@@ -46,7 +46,7 @@
       "id": "gauges",
       "label": "Gauges show",
       "type": "choice",
-      "default": "left",
+      "default": "used",
       "options": [
         {"value": "left", "label": "What’s left"},
         {"value": "used", "label": "What’s used"}
@@ -71,7 +71,7 @@
       "id": "weekMark",
       "label": "Week mark shows",
       "type": "choice",
-      "default": "match",
+      "default": "used",
       "options": [
         {"value": "match", "label": "Same as the gauges"},
         {"value": "used", "label": "Time gone"},

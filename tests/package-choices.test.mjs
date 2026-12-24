@@ -33,10 +33,10 @@ const command = async (entry, posted, name, args) => {
 
 test('saved accounts and names survive when nothing is offered right now', () => {
   const saved = {accounts: ['claude:work', 'codex:local'], names: {'claude:work': 'Work', 'codex:gone': 'Old laptop'}};
-  assert.deepEqual(settingValues(schema, saved), {...saved, gauges: 'left', fiveHour: true, weekDial: true, weekMark: 'match', providerColors: false}, 'dynamic values are checked by shape, not by what is offered');
-  assert.deepEqual(settingValues(schema, {}), {accounts: ['*'], names: {}, gauges: 'left', fiveHour: true, weekDial: true, weekMark: 'match', providerColors: false});
+  assert.deepEqual(settingValues(schema, saved), {...saved, gauges: 'used', fiveHour: true, weekDial: true, weekMark: 'used', providerColors: false}, 'dynamic values are checked by shape, not by what is offered');
+  assert.deepEqual(settingValues(schema, {}), {accounts: ['*'], names: {}, gauges: 'used', fiveHour: true, weekDial: true, weekMark: 'used', providerColors: false});
   const cameras = {accounts: ['front_door', 'back_yard'], names: {front_door: 'Front door'}};
-  assert.deepEqual(settingValues(schema, cameras), {...cameras, gauges: 'left', fiveHour: true, weekDial: true, weekMark: 'match', providerColors: false}, 'values and names keys may use _, as camera names do');
+  assert.deepEqual(settingValues(schema, cameras), {...cameras, gauges: 'used', fiveHour: true, weekDial: true, weekMark: 'used', providerColors: false}, 'values and names keys may use _, as camera names do');
   assert.deepEqual(settingValues(schema, {accounts: []}).accounts, [], 'an empty choice is kept, and the view says so');
   for (const bad of ['claude:main', ['*', 'a'], ['a', 'a'], ['has space'], [3]])
     assert.deepEqual(settingValues(schema, {accounts: bad}).accounts, ['*'], JSON.stringify(bad));
@@ -73,7 +73,7 @@ test('camera names with _ travel from an offer to the saved settings unchanged',
   const offered = readChoices('plans', 'nvr').accounts.map(o => o.value);
   assert.deepEqual(offered, ['front_door', 'back_yard']);
   const saved = {accounts: offered, names: {front_door: 'Porch'}};
-  assert.deepEqual(settingValues(schema, saved), {...saved, gauges: 'left', fiveHour: true, weekDial: true, weekMark: 'match', providerColors: false});
+  assert.deepEqual(settingValues(schema, saved), {...saved, gauges: 'used', fiveHour: true, weekDial: true, weekMark: 'used', providerColors: false});
 });
 
 test('offered options are cleaned and capped', () => {

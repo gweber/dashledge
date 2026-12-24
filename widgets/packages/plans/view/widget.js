@@ -15,7 +15,7 @@
   // A reading that stops arriving for this long means the collector stopped.
   const OFFLINE_AFTER = 20000;
   let snapshot, offline = false, lastRead = 0, loading = false;
-  let prefs = {accounts: ['*'], names: {}, fiveHour: true, weekDial: true, gauges: 'left', weekMark: 'left'};
+  let prefs = {accounts: ['*'], names: {}, fiveHour: true, weekDial: true, gauges: 'used', weekMark: 'used'};
   let drawn = '', offered = '';
 
   function el(tag, cls = '', text = '') {
@@ -223,9 +223,9 @@
   }
 
   host.subscribe(state => {
-    const s = state.settings || {}, gauges = s.gauges === 'used' ? 'used' : 'left';
+    const s = state.settings || {}, gauges = s.gauges === 'left' ? 'left' : 'used';
     prefs = {accounts: Array.isArray(s.accounts) ? s.accounts : ['*'], names: s.names && typeof s.names === 'object' ? s.names : {}, fiveHour: s.fiveHour !== false, weekDial: s.weekDial !== false, gauges,
-      weekMark: ['left', 'used'].includes(s.weekMark) ? s.weekMark : gauges};
+      weekMark: s.weekMark === 'match' ? gauges : s.weekMark === 'left' ? 'left' : 'used'};
     // Dials and meters follow the placement's Highlight color unless it keeps the providers' own.
     box.dataset.providerColors = String(s.providerColors === true);
     draw();

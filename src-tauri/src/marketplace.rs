@@ -537,13 +537,16 @@ pub fn start_checks(app: tauri::AppHandle) {
     std::thread::spawn(move || {
         std::thread::sleep(Duration::from_secs(60));
         loop {
+            let mut answered = false;
             if let (Ok(dir), Ok(root)) = (data_dir(&app), package_store::installed_root(&app)) {
                 if let Ok(checked) = tauri::async_runtime::block_on(check(&registry, &dir, &root)) {
                     use tauri::Emitter;
+                    answered = true;
                     let _ = app.emit("marketplace-checked", &checked);
                 }
             }
-            std::thread::sleep(Duration::from_secs(24 * 60 * 60));
+            // Without an answer, such as before the network is up, ask again soon.
+            std::thread::sleep(Duration::from_secs(if answered { 24 * 60 * 60 } else { 10 * 60 }));
         }
     });
 }

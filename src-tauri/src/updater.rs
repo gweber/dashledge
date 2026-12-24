@@ -22,6 +22,7 @@ static STATUS: LazyLock<Mutex<Status>> = LazyLock::new(|| Mutex::new(Status::def
 static OFFER: Mutex<Option<Offer>> = Mutex::new(None);
 static APP: OnceLock<AppHandle> = OnceLock::new();
 const DAY: Duration = Duration::from_secs(24 * 60 * 60);
+const RETRY: Duration = Duration::from_secs(10 * 60);
 const DIALOG: &str = "update";
 /// What the dialog lists: at most this many releases, each note cut to this many characters.
 const MAX_RELEASES: usize = 20;
@@ -321,9 +322,10 @@ fn failed(error: String) -> String {
 
 /// `automatic` is the launch and daily check: it offers the update in the dialog.
 /// Otherwise Settings asked, and the update installs right away.
-fn check(automatic: bool) {
+/// Returns whether the check got an answer.
+fn check(automatic: bool) -> bool {
     let Ok(_guard) = RUNNING.try_lock() else {
-        return;
+        return true;
     };
     set(Status::new("checking", "Checking for updates…"));
     let result = (|| -> Result<(), String> {
@@ -365,7 +367,9 @@ fn check(automatic: bool) {
     })();
     if let Err(error) = result {
         failed(error);
+        return false;
     }
+    true
 }
 
 /// What the dialog shows. Only the update dialog may ask.
@@ -419,13 +423,16 @@ pub async fn check_and_install(window: WebviewWindow) -> Result<(), String> {
     }
     tauri::async_runtime::spawn_blocking(|| check(false))
         .await
+        .map(|_| ())
         .map_err(|e| e.to_string())
 }
 
-fn due(last: Option<SystemTime>, now: SystemTime) -> bool {
-    last.is_none_or(|then| {
+/// A day after a check that got an answer, sooner after one that didn't: at login the
+/// network is often not up yet.
+fn due(last: Option<(SystemTime, bool)>, now: SystemTime) -> bool {
+    last.is_none_or(|(then, answered)| {
         now.duration_since(then)
-            .map_or(true, |elapsed| elapsed >= DAY)
+            .map_or(true, |elapsed| elapsed >= if answered { DAY } else { RETRY })
     })
 }
 
@@ -437,8 +444,7 @@ pub fn start(app: AppHandle) {
             if crate::general::general_settings().auto_updates {
                 let now = SystemTime::now();
                 if due(last, now) {
-                    last = Some(now);
-                    check(true);
+                    last = Some((now, check(true)));
                 }
             } else {
                 last = None;
@@ -497,9 +503,12 @@ mod tests {
     fn checks_on_launch_then_daily_and_after_a_missed_day() {
         let launch = SystemTime::UNIX_EPOCH + DAY;
         assert!(due(None, launch));
-        assert!(!due(Some(launch), launch + DAY - Duration::from_secs(1)));
-        assert!(due(Some(launch), launch + DAY));
-        assert!(due(Some(launch), launch + DAY * 3));
+        assert!(!due(Some((launch, true)), launch + DAY - Duration::from_secs(1)));
+        assert!(due(Some((launch, true)), launch + DAY));
+        assert!(due(Some((launch, true)), launch + DAY * 3));
+        // Without an answer, it asks again after ten minutes.
+        assert!(!due(Some((launch, false)), launch + RETRY - Duration::from_secs(1)));
+        assert!(due(Some((launch, false)), launch + RETRY));
     }
 
     #[test]

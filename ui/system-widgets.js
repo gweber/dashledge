@@ -384,7 +384,8 @@ export function systemView(kind,m,tile){
     root.dataset.kind=kind;root.append(...view.nodes);
     tile.system={key,root,update:view.update,painted:0};
   }else if(!D.due(tile.system.painted,now,D.refreshOf(tile.slot)))return tile.system.root;
-  tile.system.painted=now;
+  // A view drawn before the first sample isn't painted yet: that sample shows at once.
+  tile.system.painted=m?.history?.length?now:0;
   tile.system.update(D.settled(m||{},D.refreshOf(tile.slot)),tile.slot);
   return tile.system.root;
 }

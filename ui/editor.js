@@ -284,17 +284,19 @@ function formDialog(title,fields,apply,submitLabel='Save',cancelLabel='Cancel'){
   return d;
 }
 function nameDialog(title,value,cb){const n=input(value);n.required=true;n.maxLength=60;formDialog(title,[field('Name',n)],()=>{if(!n.value.trim())throw Error('Enter a name');cb(n.value.trim())})}
+function renamePage(pageId,name){change(()=>{const page=config.pages.find(v=>v.id===pageId);if(!page)throw Error('That page is gone.');page.name=name})}
 function pageControls(p){
-  const move=delta=>change(()=>{let i=config.pages.indexOf(p),j=i+delta;if(j>=0&&j<config.pages.length)[config.pages[i],config.pages[j]]=[config.pages[j],config.pages[i]]});
+  // The layout may have been reloaded while a dialog was open: edit the page as it is now.
+  const move=delta=>change(()=>{let i=config.pages.findIndex(v=>v.id===p.id),j=i+delta;if(j>=0&&j<config.pages.length)[config.pages[i],config.pages[j]]=[config.pages[j],config.pages[i]]});
   const options=el('details','page-options');options.dataset.menu='';
   options.append(el('summary','','Page options'));
   options.append(row(
-    button('Rename',()=>nameDialog('Rename page',p.name,name=>change(()=>p.name=name))),
+    button('Rename',()=>nameDialog('Rename page',p.name,name=>renamePage(p.id,name))),
     button('Move left',()=>move(-1)),button('Move right',()=>move(1)),
     button('Duplicate',()=>change(()=>{const copy=duplicatePage(config,p);chosen=copy.id;index=0;activate(copy)})),
     button('Wallpaper…',()=>editWallpaper(p.id)),
     button('Pin to desktop…',()=>pinFrom({page:p.id,slot:''})),
-    button('Delete',()=>{if(config.pages.length===1)return notice('Keep at least one page.');formDialog('Delete '+p.name+'?',[el('p','sub','Undo can restore this page.')],()=>change(()=>{config.pages.splice(config.pages.indexOf(p),1);chosen=config.pages[0].id;index=0;activate(page())}))}),
+    button('Delete',()=>{if(config.pages.length===1)return notice('Keep at least one page.');formDialog('Delete '+p.name+'?',[el('p','sub','Undo can restore this page.')],()=>change(()=>{const at=config.pages.findIndex(v=>v.id===p.id);if(at<0)throw Error('That page is gone.');config.pages.splice(at,1);chosen=config.pages[0].id;index=0;activate(page())}))}),
     ));
   const undoButton=decorated('Undo',()=>{config=JSON.parse(undo.pop());save(config);chosen=page().id;index=0;activate(page());render()},'undo');
   undoButton.disabled=!undo.length;
@@ -645,7 +647,7 @@ function pageStrip(p){
         if(active)option.setAttribute('aria-current','page');
         option.append(el('span','page-number',String(at+1)),el('span','page-name',item.name),widgetIcons(item));
         option.title=(names.length?names.join(', '):'No widgets')+'\nDouble-click to rename'+(query?'':'. Drag to reorder.');
-        option.ondblclick=e=>{e.preventDefault();clearTimeout(choosing);nameDialog('Rename page',item.name,name=>change(()=>{item.name=name}))};
+        option.ondblclick=e=>{e.preventDefault();clearTimeout(choosing);nameDialog('Rename page',item.name,name=>renamePage(item.id,name))};
         // Reordering a filtered list would be ambiguous, so only the full list drags.
         if(!query){
           option.addEventListener('pointerdown',e=>reorderDrag(e,option,list,options,to=>change(()=>movePage(config,item.id,to)),
@@ -2603,10 +2605,14 @@ function render(){
   // Emptying the screen above, or measuring it half built, can lose the place.
   else main.scrollTop=place;
 }
+// The Edge saved the layout. A redraw waits for an open dialog to close, so nothing typed is lost.
+let redrawLater=false;
 function syncEditor(){
   config=state();undo=[];
-  if(!document.querySelector('dialog[open]'))render();
+  redrawLater=!!document.querySelector('dialog[open]');
+  if(!redrawLater)render();
 }
+document.addEventListener('close',()=>{if(redrawLater&&!document.querySelector('dialog[open]')){redrawLater=false;render()}},true);
 window.addEventListener('storage',e=>{if(e.key==='edge-workbench.layout.v1')syncEditor()});
 window.addEventListener('pagehide',clearPreview);
 dismissMenus(document);

@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 use std::{
     collections::{HashMap, VecDeque},
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{
         atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering},
         mpsc, Arc, LazyLock, Mutex,
@@ -895,7 +895,7 @@ struct Runtime {
     tx: mpsc::Sender<Event>,
     output: Arc<Mutex<Output>>,
     timers: Mutex<Vec<Timer>>,
-    storage: Mutex<Map<String, Value>>,
+    storage: Arc<Mutex<Map<String, Value>>>,
     storage_file: Option<PathBuf>,
     storage_limit: usize,
     sockets: Mutex<HashMap<i64, i64>>, // global socket → connector's own id
@@ -1120,10 +1120,7 @@ fn host_op(rt: &Runtime, op: &str, args: Value) -> Result<Value, String> {
                 return Err(format!("Storage is limited to {} bytes.", rt.storage_limit));
             }
             if let Some(file) = &rt.storage_file {
-                if let Some(dir) = file.parent() {
-                    let _ = std::fs::create_dir_all(dir);
-                }
-                std::fs::write(file, &encoded).map_err(|e| e.to_string())?;
+                crate::general::persist_json(file, &next)?;
             }
             *storage = next;
             Ok(Value::Null)
@@ -1349,6 +1346,22 @@ pub(crate) struct ConnectorSetup {
     pub storage_file: Option<PathBuf>,
 }
 
+/// The stored data of a package. Every running connector of the package shares it, since
+/// they share its file: each saving its own copy would drop what the others stored.
+fn shared_storage(file: &Path) -> Arc<Mutex<Map<String, Value>>> {
+    type Storage = Mutex<Map<String, Value>>;
+    static OPEN: LazyLock<Mutex<HashMap<PathBuf, std::sync::Weak<Storage>>>> = LazyLock::new(Default::default);
+    let mut open = OPEN.lock().unwrap();
+    if let Some(storage) = open.get(file).and_then(std::sync::Weak::upgrade) {
+        return storage;
+    }
+    let saved = std::fs::read(file).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+    let storage = Arc::new(Mutex::new(saved));
+    open.retain(|_, s| s.strong_count() > 0);
+    open.insert(file.to_path_buf(), Arc::downgrade(&storage));
+    storage
+}
+
 /// Run a connector on its own thread until `stop` is set. Returns its handle, which
 /// `package_command` uses to reach it.
 pub(crate) fn run_connector(setup: ConnectorSetup, output: Arc<Mutex<Output>>, stop: Arc<AtomicBool>) -> usize {
@@ -1358,10 +1371,7 @@ pub(crate) fn run_connector(setup: ConnectorSetup, output: Arc<Mutex<Output>>, s
     let spawned = thread.spawn(move || {
         // Every producer counts what it adds against a limit above, so the channel needn't.
         let (tx, rx) = mpsc::channel(); // rules-allow: unbounded-queue each Event source is capped: FETCH_PENDING, SOCKET_EVENTS/BYTES, COMMANDS_PENDING, AUDIO_QUEUE, LEAP_QUEUE, snmp and smapi QUEUED
-        let storage = setup.storage_file.as_ref()
-            .and_then(|f| std::fs::read(f).ok())
-            .and_then(|b| serde_json::from_slice::<Map<String, Value>>(&b).ok())
-            .unwrap_or_default();
+        let storage = setup.storage_file.as_deref().map(shared_storage).unwrap_or_default();
         let bases: Vec<&Url> = setup.links.iter().map(|l| &l.target.base).collect();
         let rt = Arc::new(Runtime {
             handle,
@@ -1371,7 +1381,7 @@ pub(crate) fn run_connector(setup: ConnectorSetup, output: Arc<Mutex<Output>>, s
             tx,
             output: output.clone(),
             timers: Mutex::new(Vec::new()),
-            storage: Mutex::new(storage),
+            storage,
             storage_file: setup.storage_file.clone(),
             storage_limit: setup.manifest.connector.as_ref().map_or(64 * 1024, |c| c.storage as usize),
             sockets: Mutex::new(HashMap::new()),
@@ -1813,6 +1823,32 @@ pub async fn package_action(id: String, viewer: String, action: String, args: Ma
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn connectors_of_one_package_share_its_stored_data() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("package-data").join("plugin.test.json");
+        let run = |key: &str| {
+            let output = Arc::new(Mutex::new(Output::default()));
+            let stop = Arc::new(AtomicBool::new(false));
+            let source = format!("dashledge.onCommand('keep', async () => {{ await dashledge.storage.set('{key}', 1); return 'kept'; }}); dashledge.emit({{ready: true}});");
+            let handle = run_connector(ConnectorSetup {
+                kind: "plugin.test".into(), package: "plugin.test".into(), source,
+                links: vec![], manifest: manifest(&[]), storage_file: Some(file.clone()),
+            }, output.clone(), stop.clone());
+            assert!(wait_for(&output, |o| o.data.get("ready").is_some()), "{:?}", output.lock().unwrap().error);
+            (handle, stop)
+        };
+        // Both are running before either stores anything.
+        let (a, b) = (run("a"), run("b"));
+        for handle in [a.0, b.0] {
+            assert_eq!(tauri::async_runtime::block_on(ask_connector(handle, "keep".into(), Value::Null)).unwrap(), json!("kept"));
+        }
+        let saved: Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+        assert_eq!(saved, json!({"a": 1, "b": 1}));
+        a.1.store(true, Ordering::SeqCst);
+        b.1.store(true, Ordering::SeqCst);
+    }
 
     #[test]
     fn ranged_reads_widen_by_the_margin_and_stay_in_the_file() {

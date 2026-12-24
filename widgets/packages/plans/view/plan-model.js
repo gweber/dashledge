@@ -147,6 +147,27 @@ function visibleAccounts(all, prefs) {
   return chosen.includes('*') ? all.filter(a => !a.absent) : all.filter(a => chosen.includes(a.id));
 }
 
+// A card reads well from about this size, and stays legible down to the smaller one.
+const CARD = {width: 300, height: 330}, SMALLEST = {width: 240, height: 150};
+
+/**
+ * Rows and columns that show `count` accounts at once on a tile: the fewest rows whose cards
+ * have room, else the split with the largest cards. When no split leaves a legible card, one
+ * row to swipe through, with as many columns in view as fit.
+ */
+function arrange(count, width, height) {
+  let best = null;
+  for (let rows = 1; rows <= count; rows++) {
+    const columns = Math.ceil(count / rows), w = width / columns, h = height / rows;
+    if (Math.ceil(count / columns) !== rows || w < SMALLEST.width || h < SMALLEST.height) continue;
+    const size = Math.min(w / CARD.width, h / CARD.height);
+    if (!best || (best.size < .85 && size > best.size)) best = {rows, columns, size};
+  }
+  if (best) return {rows: best.rows, columns: best.columns, scroll: false};
+  const columns = Math.max(1, Math.min(count, Math.floor(width / SMALLEST.width)));
+  return {rows: 1, columns, scroll: count > columns};
+}
+
 /** Small facts worth a glance: a reached limit and banked resets. */
 function badges(a) {
   const out = [];
@@ -168,5 +189,5 @@ function accountOptions(all, now, context, show = 'left') {
   });
 }
 
-root.planModel = {LOW, CRITICAL, OLD_READING, remaining, windowState, shownAccount, primaryWindow, weekWindow, position, positionText, gauge, pace, until, ago, paceText, windowCaption, titles, accountStatus, visibleAccounts, badges, accountOptions};
+root.planModel = {LOW, CRITICAL, OLD_READING, remaining, windowState, shownAccount, primaryWindow, weekWindow, position, positionText, gauge, pace, until, ago, paceText, windowCaption, titles, accountStatus, visibleAccounts, arrange, badges, accountOptions};
 })(globalThis);

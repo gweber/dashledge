@@ -10,7 +10,7 @@ import vm from 'node:vm';
 
 // The view's model is a classic script (views load it with <script>); run it the same way.
 vm.runInThisContext(readFileSync(new URL('../widgets/packages/plans/view/plan-model.js',import.meta.url),'utf8'));
-const {accountOptions,accountStatus,badges,gauge,pace,paceText,position,positionText,primaryWindow,shownAccount,visibleAccounts,weekWindow,windowCaption,windowState}=globalThis.planModel;
+const {accountOptions,accountStatus,arrange,badges,gauge,pace,paceText,position,positionText,primaryWindow,shownAccount,visibleAccounts,weekWindow,windowCaption,windowState}=globalThis.planModel;
 
 test('Codex uses reported windows and preserves a genuine zero',()=>{
   assert.deepEqual(codexWindows({codex:{primary:{usedPercent:0,windowDurationMins:10080,resetsAt:123}},extra:{limitName:'Extra',primary:{usedPercent:67,windowDurationMins:300},secondary:{usedPercent:null}}}),[
@@ -275,4 +275,15 @@ test('gauges can show usage running toward the point the week has reached', () =
   assert.equal(positionText(position(week(71), now), 'used', 'left'), '40% of the week left · 11% over pace');
   const account = {id: 'a', provider: 'Claude', name: 'x', at: now, state: 'ok', windows: [week(40)]};
   assert.match(accountOptions([account], now, {}, 'used')[0].detail, /^40% used · Weekly/);
+});
+test('every account is in view at once, split for their number and the tile',()=>{
+  const at=(count,width,height)=>{const {rows,columns,scroll}=arrange(count,width,height);return scroll?'scroll '+columns:rows+'x'+columns;};
+  assert.deepEqual([1,2,3,4,6,8].map(n=>at(n,2460,684)),['1x1','1x2','1x3','1x4','1x6','1x8']);
+  assert.deepEqual([2,4,5,6,8].map(n=>at(n,1230,684)),['1x2','1x4','2x3','2x3','2x4']);
+  assert.equal(at(4,820,684),'2x2');
+  assert.equal(at(4,400,1300),'4x1');
+  // Never a card too small to read: swipe instead.
+  assert.equal(at(6,616,342),'scroll 2');
+  assert.equal(at(3,200,200),'scroll 1');
+  assert.equal(at(1,100,100),'1x1');
 });

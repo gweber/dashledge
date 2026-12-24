@@ -165,6 +165,20 @@
   /** Every account with the windows this placement shows. */
   const shown = now => accounts().map(a => M.shownAccount(a, prefs.fiveHour, now));
 
+  // Every account in view at once: the split follows their number and the tile's size.
+  function arrange() {
+    const cards = view.querySelectorAll('.pm-account'), count = cards.length;
+    if (!count || !view.clientWidth || !view.clientHeight) return;
+    const {rows, columns, scroll} = M.arrange(count, view.clientWidth, view.clientHeight);
+    // A last row with fewer accounts shares the full width too.
+    const last = count - (rows - 1) * columns;
+    box.style.setProperty('--rows', rows);
+    view.style.setProperty('--columns', columns);
+    view.style.setProperty('--tracks', columns * last);
+    view.dataset.scroll = String(scroll);
+    cards.forEach((card, i) => { card.style.gridColumn = scroll ? '' : 'span ' + (i < count - last ? last : columns); });
+  }
+
   function draw() {
     const now = Date.now(), visible = M.visibleAccounts(shown(now), prefs);
     const version = JSON.stringify([visible, prefs.names, prefs.fiveHour, prefs.weekDial, prefs.gauges, prefs.weekMark, !!snapshot, offline, Math.floor(now / 60000)]);
@@ -183,6 +197,7 @@
       view.append(empty);
     }
     for (const a of visible) view.append(accountCard(a, prefs.names?.[a.id], now));
+    arrange();
     view.scrollLeft = scroll;
   }
 
@@ -233,6 +248,7 @@
   });
   // Check now in the placement's settings: read every account again.
   host.settings.onRefresh(() => host.command('refresh').catch(() => {}));
+  new ResizeObserver(arrange).observe(view);
   load();
   setInterval(load, 5000);
   // Reset countdowns and "Updated 3m ago" move with the clock between readings.

@@ -1,20 +1,23 @@
-/* Account instruments use the actual Edge viewport and collapse independently in a tile. */
+/* Accounts share the tile in rows and columns picked for their number (planModel.arrange), and
+   everything inside one is sized by its own card, so it adapts to its share of the tile. */
 html,body{height:100%;margin:0;background:var(--theme-bg,#0b1019)}
 /* --text and --accent are this placement's colors, else the app's (Appearance). Quieter text
    is the same color mixed into the background, so a chosen text color reaches every line. */
 .pm-widget{
   --fg:var(--text,#edf0e6);--soft:color-mix(in srgb,var(--fg) 90%,var(--theme-bg,#0b1019));--sub:color-mix(in srgb,var(--fg) 80%,var(--theme-bg,#0b1019));--dim:color-mix(in srgb,var(--fg) 68%,var(--theme-bg,#0b1019));
-  box-sizing:border-box;height:100%;container-type:size;display:flex;flex-direction:column;align-items:stretch;gap:clamp(6px,2cqh,16px);
+  box-sizing:border-box;height:100%;container:tile/size;display:flex;flex-direction:column;align-items:stretch;gap:clamp(6px,2cqh,16px);
   padding:clamp(8px,2.5cqh,22px) clamp(12px,2cqw,48px);overflow:hidden;
   border:0;border-radius:0;box-shadow:none;background:var(--theme-bg,#0b1019);color:var(--fg);font-family:var(--theme-font,-apple-system,BlinkMacSystemFont,sans-serif);font-variant-numeric:tabular-nums
 }
-.pm-accounts{display:grid;flex:1;min-height:0;grid-auto-flow:column;grid-auto-columns:minmax(min(100%,clamp(255px,23cqw,550px)),1fr);gap:clamp(8px,1.2cqw,26px);overflow:auto;scroll-snap-type:x proximity}
+.pm-accounts{display:grid;flex:1;min-height:0;grid-template-columns:repeat(var(--tracks,1),minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:clamp(8px,1.2cqw,26px);overflow:hidden}
+/* Too many for the tile: one row to swipe through. */
+.pm-accounts[data-scroll=true]{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:calc((100% - (var(--columns) - 1)*clamp(8px,1.2cqw,26px))/var(--columns));overflow:auto;scroll-snap-type:x proximity}
 
 /* One account */
 .pm-widget .pm-account{
-  container:account/inline-size;--ink:var(--accent,#f88d4f);--level:var(--ink);
+  container:account/size;--ink:var(--accent,#f88d4f);--level:var(--ink);
   display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:clamp(5px,1.5cqh,12px);
-  min-width:0;min-height:0;padding:clamp(10px,3.3cqh,28px);overflow:hidden;
+  min-width:0;min-height:0;padding:clamp(8px,calc(3.3cqh/var(--rows,1)),28px) clamp(10px,3.3cqh,28px);overflow:hidden;
   color:var(--fg);text-align:left;scroll-snap-align:start;line-height:1.17
 }
 /* The placement's Provider colors setting: each provider keeps a color of its own. */
@@ -37,9 +40,9 @@ html,body{height:100%;margin:0;background:var(--theme-bg,#0b1019)}
 .pm-alias{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--sub);font-size:clamp(13px,2.6cqh,20px)}
 
 /* The tightest window's dial and, where an account is wide enough, the week's beside it. */
-.pm-instruments{display:flex;flex:1;min-height:0;align-items:stretch;justify-content:center;gap:clamp(12px,2cqw,40px)}
-.pm-instrument{display:flex;flex:1 1 0;min-width:0;min-height:0;flex-direction:column;align-items:center;justify-content:center;gap:clamp(2px,1cqh,8px)}
-.pm-dial{flex:0 1 auto;position:relative;height:clamp(70px,34cqh,245px);max-height:68%;min-height:0;aspect-ratio:1;max-width:100%;display:grid;place-items:center}
+.pm-instruments{--dial:min(clamp(70px,36cqh,260px),84cqw);display:flex;flex:1;min-height:0;align-items:stretch;justify-content:center;gap:clamp(12px,2cqw,40px)}
+.pm-instrument{display:flex;flex:1 1 0;min-width:0;min-height:0;flex-direction:column;align-items:center;gap:clamp(2px,1cqh,8px);padding-top:2cqh}
+.pm-dial{flex:none;position:relative;height:var(--dial);aspect-ratio:1;display:grid;place-items:center}
 .pm-arc,.pm-scale{position:absolute;inset:0;border-radius:50%;pointer-events:none}
 .pm-arc{inset:8%;background:conic-gradient(from 225deg,var(--level) 0 var(--sweep),#ffffff24 var(--sweep) 270deg,transparent 270deg);mask:radial-gradient(farthest-side,transparent calc(100% - 9%),black 91%)}
 .pm-scale{background:repeating-conic-gradient(from 225deg,#ffffff76 0 1deg,transparent 1deg 9deg);mask:conic-gradient(from 225deg,black 0 271deg,transparent 271deg),radial-gradient(farthest-side,transparent 95%,black 95%);mask-composite:intersect}
@@ -49,10 +52,10 @@ html,body{height:100%;margin:0;background:var(--theme-bg,#0b1019)}
 @media (prefers-reduced-motion:no-preference){.pm-arc{transition:background .6s}}
 .pm-dial-center{display:grid;justify-items:center;place-content:center;line-height:1}
 /* Room for "100" so the dial's center never shifts as the reading changes. */
-.pm-value{display:flex;align-items:baseline;justify-content:center;min-width:2.6ch;color:var(--fg);font-size:clamp(23px,8.7cqh,68px);letter-spacing:-.055em}
+.pm-value{display:flex;align-items:baseline;justify-content:center;min-width:2.6ch;color:var(--fg);font-size:calc(var(--dial)*.27);letter-spacing:-.055em}
 .pm-value small{color:var(--level);font-weight:600;font-size:.41em;letter-spacing:0}
 .pm-dial-label{font-size:clamp(12px,2.5cqh,20px);color:var(--sub)}
-.pm-no-reading{color:var(--dim);font-size:clamp(22px,8cqh,58px)}
+.pm-no-reading{color:var(--dim);font-size:calc(var(--dial)*.24)}
 
 .pm-summary{display:grid;gap:4px;text-align:center;min-width:0}
 .pm-caption{font-size:clamp(16px,3.9cqh,30px);line-height:1.08;letter-spacing:-.025em}
@@ -84,29 +87,39 @@ html,body{height:100%;margin:0;background:var(--theme-bg,#0b1019)}
 
 /* The week's dial needs room beside the first one; without it the week is a meter. */
 .pm-week{display:none}
-@container(min-height:341px){@container account (min-width:480px){
+@container account (min-width:480px){
   .pm-week{display:flex}.pm-week-meter,.pm-meters[data-only=true]{display:none}
-  /* One line of dials, centered as a whole, so a longer caption can't lift one above the other. */
-  .pm-instruments[data-dials="2"]{flex-wrap:wrap;align-content:center;align-items:flex-start}
-  .pm-instruments[data-dials="2"] .pm-dial{height:min(clamp(70px,34cqh,245px),38cqw)}
-}}
+}
+/* A wide card has fewer meters below, so its dials can grow. One dial is as large as two, so
+   the dials of all accounts line up. */
+@container account (min-width:480px) and (min-height:341px){
+  .pm-instruments{--dial:min(clamp(70px,45cqh,340px),38cqw)}
+}
 
-/* One account on a wide tile: the dial on the left, its detail on the right. */
-@container(min-width:850px) and (min-height:300px){
-  .pm-widget[data-single=true] .pm-account{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr auto auto;column-gap:5cqw}
-  .pm-widget[data-single=true] .pm-instruments{grid-column:1;grid-row:1/5}.pm-widget[data-single=true] .pm-dial{height:53cqh}
-  .pm-widget[data-single=true] .pm-instruments[data-dials="2"] .pm-dial{height:min(53cqh,20cqw)}
-  .pm-widget[data-single=true] .pm-value{font-size:15cqh}.pm-widget[data-single=true] .pm-instruments[data-dials="2"] .pm-value{font-size:min(15cqh,5.4cqw)}
+/* One account on a wide tile: the dials on the left, its detail on the right. */
+@container tile (min-width:850px) and (min-height:300px){
+  .pm-widget[data-single=true] .pm-account{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);grid-template-rows:auto 1fr auto auto;column-gap:4cqw}
+  .pm-widget[data-single=true] .pm-instruments{--dial:min(62cqh,40cqw);grid-column:1;grid-row:1/5;align-items:center}
+  .pm-widget[data-single=true] .pm-instruments[data-dials="2"]{--dial:min(62cqh,25cqw)}
+  .pm-widget[data-single=true] .pm-instrument{padding-top:0}
   .pm-widget[data-single=true] .pm-identity,.pm-widget[data-single=true] .pm-meters,.pm-widget[data-single=true] .pm-foot,.pm-widget[data-single=true] .pm-stale{grid-column:2}
   .pm-widget[data-single=true] .pm-meters{align-content:center}
 }
-/* Short tiles: dial beside its caption; drop the third meter and the pace line first. */
-@container(max-height:340px){
-  .pm-instrument{flex-direction:row;gap:12px}.pm-summary{text-align:left}.pm-dial{height:26cqh;max-height:100%}
-  .pm-meters .pm-window:nth-child(n+2){display:none}.pm-when{display:none}
+/* Short cards: dial beside its caption, and meters only as far as they fit. */
+@container account (max-height:340px){
+  .pm-instruments{--dial:min(42cqh,34cqw)}
+  .pm-instrument{flex-direction:row;justify-content:center;gap:12px;padding-top:0}.pm-summary{text-align:left}
+  .pm-meters .pm-window:nth-child(n+3){display:none}.pm-when{display:none}
 }
-@container(max-height:245px){
-  .pm-meters,.pm-pace,.pm-stale,.pm-chip{display:none}.pm-widget .pm-account{padding:8px 12px}.pm-mark{width:31px}.pm-reset{font-size:13px}
+@container account (max-height:340px) and (min-width:480px){
+  .pm-instruments{--dial:min(42cqh,20cqw)}
+  .pm-instruments[data-dials="2"] .pm-pace span{white-space:normal}
+}
+/* The week's hidden meter doesn't count as the one that's kept. */
+@container account (max-height:270px){.pm-meters .pm-window:nth-child(n+2){display:none}}
+@container account (max-height:270px) and (min-width:480px){.pm-meters .pm-week-meter+.pm-window{display:block}}
+@container account (max-height:230px){
+  .pm-instruments{--dial:min(46cqh,30cqw)}
+  .pm-meters,.pm-pace,.pm-stale,.pm-chip{display:none}.pm-mark{width:31px}.pm-reset{font-size:13px}
   .pm-guidance{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 }
-@container(max-width:620px){.pm-accounts{grid-auto-columns:100%}}

@@ -2538,7 +2538,9 @@ function voiceTab(){
     const from=el('input'),until=el('input');
     for(const [input,key] of [[from,'quietStart'],[until,'quietEnd']]){
       input.type='time';input.step=900;input.value=clock(v[key]);input.disabled=!v.quiet;
-      input.onchange=()=>{if(input.value)update({[key]:minutes(input.value)})};
+      // A time field changes with each digit, and saving redraws it: save once it's left.
+      const keep=()=>{if(input.value&&minutes(input.value)!==v[key])update({[key]:minutes(input.value)})};
+      input.onblur=keep;input.onkeydown=e=>{if(e.key==='Enter')keep()};
     }
     const times=el('div','voice-quiet');times.append(from,el('span','','to'),until);
     quiet.replaceChildren(el('h2','','Quiet hours'),settingRow('Keep quiet overnight',toggle('voice-quiet',v.quiet,on=>update({quiet:on})),times),

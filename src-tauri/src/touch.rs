@@ -792,6 +792,7 @@ mod mac {
         fn IOServiceGetMatchingServices(main_port: u32, matching: Ref, iter: *mut u32) -> i32;
         fn IOIteratorNext(iter: u32) -> u32;
         fn IOObjectRelease(obj: u32) -> i32;
+        fn IORegistryEntryGetRegistryEntryID(entry: u32, id: *mut u64) -> i32;
         fn IORegistryEntryCreateCFProperty(entry: u32, key: Ref, allocator: Ref, options: u32) -> Ref;
         fn IOHIDDeviceCreate(allocator: Ref, service: u32) -> Ref;
         fn IOHIDDeviceOpen(device: Ref, options: u32) -> i32;
@@ -911,10 +912,17 @@ mod mac {
 
     /// How many HID interfaces the touchscreen has, without creating a device for each:
     /// the presence checks run every few seconds, so they must not leave objects behind.
-    unsafe fn touch_interface_count(id: (i64, i64)) -> usize {
-        let mut count = 0;
-        each_service(c"IOHIDDevice", Some(id), |_| count += 1);
-        count
+    /// The panel's interfaces by registry entry, which is new each time it's plugged in.
+    unsafe fn touch_interfaces(id: (i64, i64)) -> Vec<u64> {
+        let mut found = Vec::new();
+        each_service(c"IOHIDDevice", Some(id), |service| {
+            let mut entry = 0u64;
+            if IORegistryEntryGetRegistryEntryID(service, &mut entry) == 0 {
+                found.push(entry);
+            }
+        });
+        found.sort_unstable();
+        found
     }
 
     /// A registry property of an IOKit service, read without creating a device.
@@ -1026,6 +1034,7 @@ mod mac {
                     IOHIDCheckAccess(REQUEST_LISTEN_EVENT);
                     requested_generation=Some(generation);
                 }
+                let present = touch_interfaces(id);
                 let devices = touch_devices(id);
                 if devices.is_empty() {
                     super::set_status(super::TouchStatus::Failed("touchscreen not found".into()));
@@ -1071,8 +1080,8 @@ mod mac {
                         super::TouchStatus::Failed(format!("{:#x}", last.iter().flatten().find(|r| **r != 0).unwrap_or(&0)))
                     });
                     for _ in 0..20 { if !active(){break;} std::thread::sleep(Duration::from_millis(150)); }
-                    if touch_interface_count(id) != devices.len() {
-                        break; // unplugged while waiting; start over
+                    if touch_interfaces(id) != present {
+                        break; // unplugged or replugged while waiting; start over
                     }
                 }
                 if seized.iter().all(|s| *s) {
@@ -1080,7 +1089,9 @@ mod mac {
                     crate::log("touch: took over every Edge touch interface");
 
                     // Pump HID callbacks, then turn what arrived into touch
-                    // events. Every ~3 seconds, check the Edge is still there.
+                    // events. Every ~3 seconds, check these are still the Edge's
+                    // interfaces: after sleep or a quick replug it comes back as new
+                    // ones, and the old ones stay silent.
                     let mut ticks = 0u32;
                     let mut target=edge_rect();
                     while active() {
@@ -1099,8 +1110,8 @@ mod mac {
                             }
                         }
                         ticks += 1;
-                        if ticks % 375 == 0 && touch_interface_count(id) == 0 {
-                            crate::log("touch: Edge touchscreen unplugged; waiting for it to come back");
+                        if ticks % 375 == 0 && touch_interfaces(id) != present {
+                            crate::log("touch: Edge touchscreen unplugged or reconnected; looking for it again");
                             break;
                         }
                     }
@@ -1129,7 +1140,7 @@ mod mac {
             // Without an Edge attached both agree, and the count creates nothing to release.
             let edge = super::super::target_device(0, 0);
             let devices = unsafe { super::touch_devices(edge) };
-            assert_eq!(unsafe { super::touch_interface_count(edge) }, devices.len());
+            assert_eq!(unsafe { super::touch_interfaces(edge).len() }, devices.len());
             for dev in devices {
                 unsafe { super::CFRelease(dev) };
             }

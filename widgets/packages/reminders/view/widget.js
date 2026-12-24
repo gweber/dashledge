@@ -454,6 +454,7 @@
     voiceSheet.hidden = false;
     drawVoiceSheet();
     $('voiceSave').focus();
+    loadVoice().then(drawVoiceSheet);
   }
 
   function drawVoiceSheet() {
@@ -509,4 +510,6 @@
   setInterval(read, REFRESH);
   // Relative due labels ("Today, 3:00 PM", overdue) move with the clock.
   setInterval(draw, 60000);
+  // Voices, mute and quiet hours also change in Dashledge Settings.
+  setInterval(loadVoice, 60000);
 })();

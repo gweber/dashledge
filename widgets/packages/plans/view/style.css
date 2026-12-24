@@ -20,6 +20,8 @@ html,body{height:100%;margin:0;background:#0b1019}
 /* The placement's Provider colors setting: each provider keeps a color of its own. */
 .pm-widget[data-provider-colors=true] .pm-account{--ink:#ffae86}
 .pm-widget[data-provider-colors=true] .pm-account[data-provider=Codex]{--ink:#8ecfff}
+.pm-widget[data-provider-colors=true] .pm-account[data-provider=Grok]{--ink:#d5dae2}
+.pm-widget[data-provider-colors=true] .pm-account[data-provider=MiniMax]{--ink:#ff86b4}
 /* Low allowances change color so they read from across the desk. */
 .pm-instrument[data-level=low]{--level:#ffc94d}
 .pm-instrument[data-level=critical],.pm-instrument[data-level=out]{--level:#ff6f6f}

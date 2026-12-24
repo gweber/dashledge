@@ -79,7 +79,7 @@ Each screenshot is one page at the EDGE’s native 2560 × 720. Open [dashledge.
     <td width="50%"><img src="docs/screenshots/markets.jpg" alt="Market Watch with an NVDA intraday chart and a watchlist"><br><b>Market Watch.</b> Real-time IEX trades and your watchlist.</td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/plans.jpg" alt="AI Plan Monitor dials for a Claude and a Codex account"><br><b>AI Plan Monitor.</b> Claude and Codex allowances, resets and pace.</td>
+    <td><img src="docs/screenshots/plans.jpg" alt="AI Plan Monitor dials for a Claude and a Codex account"><br><b>AI Plan Monitor.</b> Claude, Codex, Grok and MiniMax allowances, resets and pace.</td>
     <td><img src="docs/screenshots/omlx.jpg" alt="oMLX live decode speed, unified memory split and resident models"><br><b>oMLX.</b> Decode speed, memory by model and cache hits, from the Plugin Directory.</td>
   </tr>
   <tr>

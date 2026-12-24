@@ -2,8 +2,8 @@
   "apiVersion": 2,
   "id": "plans",
   "title": "AI Plan Monitor",
-  "description": "Claude and Codex subscription limits, remaining allowance and local reset times.",
-  "version": "2.2.0",
+  "description": "Claude, Codex, Grok and MiniMax subscription limits, remaining allowance and local reset times.",
+  "version": "2.3.0",
   "category": "AI & development",
   "platforms": ["macos"],
   "icon": "view/icon.svg",
@@ -54,7 +54,7 @@
       "label": "Provider colors",
       "type": "toggle",
       "default": false,
-      "help": "Draw Claude in orange and Codex in blue instead of this placement’s Highlight color."
+      "help": "Draw each provider in a color of its own, such as Claude in orange, instead of this placement’s Highlight color."
     }
   ]
 }

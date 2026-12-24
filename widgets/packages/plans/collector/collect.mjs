@@ -1,7 +1,7 @@
 import {join} from 'node:path';
 import {writeFile,rename} from 'node:fs/promises';
 import {context,onCommand} from '../../_shared/context.mjs';
-import {merge,nextCheck,profiles,readProfile} from './sources.mjs';
+import {installedAccounts,merge,nextCheck,profiles,readProfile} from './sources.mjs';
 
 // Each account keeps its own schedule: readings every minute, sign-in problems every five,
 // and failures back off. Check now in the placement's settings reads every account now.
@@ -28,14 +28,14 @@ async function refresh(force=false){
   if(running){pending||=force;return;}
   running=true;clearTimeout(timer);
   try{
-    const current=profiles();
+    const current=[...profiles(),...installedAccounts()];
     for(const id of accounts.keys())if(!current.some(p=>p.id===id)){accounts.delete(id);due.delete(id);failures.delete(id);}
     let added=false;
     for(const p of current)if(!accounts.has(p.id)){accounts.set(p.id,{id:p.id,provider:p.provider,name:p.name,plan:null,windows:[],state:'checking'});added=true;}
     if(added)await publish();
     const now=Date.now(),ready=current.filter(p=>force||!(due.get(p.id)>now));
     // Providers run side by side; one provider's profiles run in turn so its CLI isn't flooded.
-    await Promise.allSettled(['Claude','Codex'].map(async provider=>{
+    await Promise.allSettled([...new Set(ready.map(p=>p.provider))].map(async provider=>{
       for(const p of ready.filter(p=>p.provider===provider))await readAccount(p).catch(()=>{});
     }));
   }finally{

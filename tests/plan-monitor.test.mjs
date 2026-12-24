@@ -3,8 +3,9 @@ import test from 'node:test';
 import {chmodSync,mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
-import {classifyClaude,claudeSignIn,codexDetails,filePlan,merge,message,nextCheck,planName,profiles,codexWindows,readClaude,claudeWindows} from '../widgets/packages/plans/collector/sources.mjs';
+import {classifyClaude,claudeSignIn,codexDetails,filePlan,installedAccounts,merge,message,nextCheck,planName,profiles,codexWindows,readClaude,claudeWindows} from '../widgets/packages/plans/collector/sources.mjs';
 import {readFileSync} from 'node:fs';
+import {askGrok,grokRefusal,grokRows,minimaxRefusal,minimaxRows} from '../widgets/packages/plans/collector/clis.mjs';
 import vm from 'node:vm';
 
 // The view's model is a classic script (views load it with <script>); run it the same way.
@@ -179,7 +180,7 @@ test('the tile draws in the placement’s colors and keeps provider colors as a 
   assert.match(css,/--fg:var\(--text,/);
   assert.match(css,/\.pm-account\{[^}]*--ink:var\(--accent,/);
   // A provider's own color applies only under the setting, or the Highlight picker would change nothing.
-  for(const color of ['#ffae86','#8ecfff'])for(const line of css.split('\n').filter(l=>l.includes(color)))
+  for(const color of ['#ffae86','#8ecfff','#d5dae2','#ff86b4'])for(const line of css.split('\n').filter(l=>l.includes(color)))
     assert.ok(line.startsWith('.pm-widget[data-provider-colors=true]'),line);
 });
 test('the week dial compares what is left with how much of the week is left',()=>{
@@ -196,4 +197,48 @@ test('the week dial compares what is left with how much of the week is left',()=
   assert.equal(positionText(position({...week,used:49},now)),'50% of the week left · right on pace');
   assert.equal(position({...week,minutes:null},now),null);
   assert.equal(positionText(null),'');
+});
+test('Grok and MiniMax are listed only when their app is installed',()=>{
+  assert.deepEqual(installedAccounts({grok:false,minimax:false}),[]);
+  assert.deepEqual(installedAccounts({grok:true,minimax:true}).map(a=>a.id),['grok:main','minimax:main']);
+  assert.match(message('signedOut',{provider:'Grok'}),/run grok login\./);
+  assert.match(message('signedOut',{provider:'MiniMax'}),/run mmx auth login\./);
+  assert.match(message('error',{provider:'MiniMax'}),/reach MiniMax/);
+});
+test('Grok windows come from its billing reply and an unknown usage is never zero',()=>{
+  const period={type:'USAGE_PERIOD_TYPE_WEEKLY',start:'2026-01-01T00:00:00Z',end:'2026-01-08T00:00:00Z'};
+  assert.deepEqual(grokRows({config:{creditUsagePercent:42.5,currentPeriod:period}}),[['Weekly',42.5,'2026-01-08T00:00:00.000Z',10080]]);
+  assert.deepEqual(grokRows({config:{currentPeriod:period}}),[]);
+  assert.deepEqual(grokRows({config:null}),[]);
+  assert.deepEqual(grokRows({config:{monthlyLimit:{val:5000},used:{},billingPeriodStart:'2026-04-01T00:00:00Z',billingPeriodEnd:'2026-05-01T00:00:00Z'}}),[['Monthly',0,'2026-05-01T00:00:00.000Z',43200]]);
+});
+test('Grok is asked only for billing, without a session, and its agent is stopped',async t=>{
+  const root=mkdtempSync(join(tmpdir(),'plan-grok-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const log=join(root,'log'),bin=join(root,'grok');
+  const fake=reply=>{writeFileSync(bin,`#!${process.execPath}
+const fs=require('fs');fs.writeFileSync(${JSON.stringify(log)},process.argv.slice(2).join(' ')+' '+process.pid+'\\n');
+require('readline').createInterface({input:process.stdin}).on('line',l=>{const m=JSON.parse(l);fs.appendFileSync(${JSON.stringify(log)},m.method+'\\n');
+console.log('not json');console.log(JSON.stringify({jsonrpc:'2.0',method:'session/update',params:{}}));
+console.log(JSON.stringify({jsonrpc:'2.0',id:m.id,...(m.id===1?{result:{}}:${JSON.stringify(reply)})}))});setInterval(()=>{},1000);`);chmodSync(bin,0o755)};
+  fake({result:{config:{creditUsagePercent:7},subscription_tier:'SuperGrok'}});
+  assert.equal((await askGrok(bin,{cwd:root})).config.creditUsagePercent,7);
+  const [start,...methods]=readFileSync(log,'utf8').trim().split('\n');
+  assert.match(start,/^agent stdio /);
+  assert.deepEqual(methods,['initialize','_x.ai/billing']);
+  await new Promise(r=>setTimeout(r,200));
+  assert.throws(()=>process.kill(+start.split(' ').pop(),0),'the agent is gone');
+  fake({error:{code:-32000,message:'Authentication required'}});
+  await assert.rejects(askGrok(bin,{cwd:root}),e=>grokRefusal(e)==='signedOut');
+  assert.equal(grokRefusal({rpc:{message:'Billing service error: HTTP 503'}}),'error');
+  await assert.rejects(askGrok(join(root,'none'),{cwd:root}));
+});
+test('MiniMax shows its text allowance, not the speech or image quotas beside it',()=>{
+  const start=Date.UTC(2026,0,1),h=3600000,speech={model_name:'speech-hd',start_time:start,end_time:start+24*h,current_interval_total_count:9000,current_interval_usage_count:0};
+  const text={model_name:'MiniMax-M*',start_time:start,end_time:start+5*h,current_interval_total_count:1500,current_interval_usage_count:300,current_weekly_status:3,weekly_end_time:start+168*h};
+  assert.deepEqual(minimaxRows({model_remains:[speech,text]}),[[null,80,'2026-01-01T05:00:00.000Z',300]],'the count is what is left; an unlimited week is left out');
+  const percent={...text,model_name:'general',current_interval_remaining_percent:96,current_weekly_remaining_percent:70,current_weekly_status:1};
+  assert.deepEqual(minimaxRows({model_remains:[percent]}).map(r=>[r[0],r[1],r[3]]),[[null,4,300],['Weekly',30,10080]]);
+  assert.deepEqual(minimaxRows({model_remains:[speech]}),[]);
+  assert.deepEqual(minimaxRows(null),[]);
+  assert.deepEqual([3,4,6].map(code=>minimaxRefusal({code})),['signedOut','limited','error']);
 });

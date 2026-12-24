@@ -36,7 +36,7 @@
     const line = el('span', 'pm-identity'), mark = el('span', 'pm-mark');
     line.dataset.provider = a.provider;
     const img = el('img');
-    img.src = (a.provider === 'Claude' ? 'claude' : 'codex') + '-color.svg';
+    img.src = a.provider.toLowerCase() + '-color.svg';
     img.alt = '';
     mark.append(img);
     mark.setAttribute('aria-hidden', 'true');

@@ -1,10 +1,11 @@
-import {accessSync, constants, existsSync, readdirSync} from 'node:fs';
+import {accessSync, constants, existsSync, readdirSync, realpathSync} from 'node:fs';
 import {open} from 'node:fs/promises';
 import {dirname, join, delimiter} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {homedir, tmpdir, userInfo} from 'node:os';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
+import {askGrok, grokRefusal, grokRows, minimaxRefusal, minimaxRows} from './clis.mjs';
 
 const home = homedir();
 const sdkRoot = join(dirname(process.execPath), 'plan-sdks');
@@ -64,6 +65,15 @@ export function codexDetails(result) {
   const reached = groups.some(g => g?.rateLimitReachedType);
   const resets = Number.isInteger(result?.resetCredits) && result.resetCredits > 0 ? result.resetCredits : 0;
   return {plan, reached, resets};
+}
+
+const grokBinary = () => executable('grok', [join(home,'.grok/bin/grok')]);
+const minimaxBinary = () => executable('mmx', [join(home,'.npm-global/bin/mmx')]);
+
+/** Accounts of providers listed only once their app is on this Mac, so nobody sees ones they don't use. */
+export function installedAccounts(found = {grok:!!grokBinary(), minimax:!!minimaxBinary()}) {
+  return [found.grok && {id:'grok:main', provider:'Grok', name:'Current account'},
+    found.minimax && {id:'minimax:main', provider:'MiniMax', name:'Current account'}].filter(Boolean);
 }
 
 export function profiles(root = home) {
@@ -220,16 +230,18 @@ export function classifyClaude(sdkError, auth) {
 }
 
 export function message(state, profile) {
-  const claude = profile.provider === 'Claude', hint = profileHint(profile);
+  const {provider} = profile, claude = provider === 'Claude', hint = profileHint(profile);
+  const signIn = {Grok:'grok login', MiniMax:'mmx auth login'}[provider];
+  if (signIn && state === 'signedOut') return 'In Terminal, run ' + signIn + '.';
   switch (state) {
     case 'signedOut': return claude
       ? 'In Terminal, run ' + hint + 'claude and sign in with /login.'
       : 'In Terminal, run ' + hint + 'codex login with your ChatGPT account.';
     case 'noPlan': return 'Signed in with an API key or Console account. Plan limits apply only to subscriptions.';
     case 'empty': return 'Signed in, but no plan limits were reported.';
-    case 'missing': return claude ? 'Install Claude Code on this Mac.' : 'Install Codex or the ChatGPT app on this Mac.';
-    case 'limited': return (claude ? 'Claude' : 'OpenAI') + ' is limiting usage checks. Dashledge will retry.';
-    default: return 'Could not reach ' + (claude ? 'Claude' : 'Codex') + '. Dashledge will retry.';
+    case 'missing': return signIn ? 'Install ' + provider + '’s command-line app on this Mac.' : claude ? 'Install Claude Code on this Mac.' : 'Install Codex or the ChatGPT app on this Mac.';
+    case 'limited': return (provider === 'Codex' ? 'OpenAI' : provider) + ' is limiting usage checks. Dashledge will retry.';
+    default: return 'Could not reach ' + provider + '. Dashledge will retry.';
   }
 }
 
@@ -267,12 +279,47 @@ async function codexReading(profile, account) {
   return {...account, plan, windows, reached, resets, state:windows.length ? 'ok' : 'empty'};
 }
 
+async function grokReading(profile, account) {
+  const binary = grokBinary();
+  if (!binary) return {...account, state:'missing'};
+  let billing;
+  // An API key in the environment would be read instead of the subscription.
+  const env = {...process.env, GROK_DISABLE_AUTOUPDATER:'1'};
+  delete env.XAI_API_KEY;
+  try { billing = await askGrok(binary, {env, cwd:tmpdir()}); }
+  catch (error) {
+    if (error?.rpc) return {...account, state:grokRefusal(error)};
+    throw error;
+  }
+  const windows = grokRows(billing).map(row => limit(...row)).filter(Boolean);
+  return {...account, plan:planName(billing?.subscription_tier)?.replace('Supergrok','SuperGrok') ?? null, windows, state:windows.length ? 'ok' : 'empty'};
+}
+
+async function minimaxReading(profile, account) {
+  const binary = minimaxBinary();
+  if (!binary) return {...account, state:'missing'};
+  let reply;
+  // mmx is a Node script: run it with the app's own Node, since a Mac app's PATH may have none.
+  const script = realpathSync(binary), node = /\.m?js$/.test(script);
+  try {
+    const {stdout} = await run(node ? process.execPath : binary, [...(node ? [script] : []), 'quota','show','--output','json'],
+      {env:{...process.env}, cwd:tmpdir(), timeout:20000, maxBuffer:256*1024});
+    reply = JSON.parse(stdout);
+  } catch (error) { return {...account, state:minimaxRefusal(error)}; }
+  // A pay-as-you-go key answers with a balance instead of plan windows.
+  if (!Array.isArray(reply?.model_remains)) return {...account, state:'noPlan'};
+  const windows = minimaxRows(reply).map(([label,used,reset,minutes]) => limit(label ?? duration(minutes,'Current'),used,reset,minutes)).filter(Boolean);
+  return {...account, windows, state:windows.length ? 'ok' : 'empty'};
+}
+
+const readers = {Claude:claudeReading, Codex:codexReading, Grok:grokReading, MiniMax:minimaxReading};
+
 export async function readProfile(profile) {
   const {id, provider, name} = profile;
   const account = {id,provider,name,plan:null,windows:[]};
   let next;
   try {
-    next = provider === 'Claude' ? await claudeReading(profile, account) : await codexReading(profile, account);
+    next = await readers[provider](profile, account);
   } catch (error) {
     next = {...account, state:error?.status === 429 ? 'limited' : 'error'};
   }

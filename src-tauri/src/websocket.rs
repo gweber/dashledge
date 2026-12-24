@@ -28,6 +28,9 @@ use tokio_tungstenite::Connector;
 /// The largest message a socket sends or accepts.
 pub(crate) const MESSAGE_LIMIT: usize = 4 * 1024 * 1024;
 /// How long the server has to accept the connection.
+/// How often a socket is pinged, and how long it may stay silent after that. A peer that
+/// lost power or a network that changed during sleep never says goodbye.
+const KEEPALIVE: Duration = if cfg!(test) { Duration::from_secs(2) } else { Duration::from_secs(30) };
 const HANDSHAKE_TIMEOUT: Duration = if cfg!(test) { Duration::from_secs(2) } else { Duration::from_secs(15) };
 /// Messages a socket holds for sending before it refuses more.
 const QUEUE: usize = 256;
@@ -171,11 +174,14 @@ async fn run(handle: usize, socket: i64, setup: Setup, mut rx: mpsc::Receiver<Ou
         },
     };
     report(handle, socket, deliver, "open", &protocol);
+    let mut beat = tokio::time::interval_at(tokio::time::Instant::now() + KEEPALIVE, KEEPALIVE);
+    beat.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    let mut heard = true;
     loop {
         tokio::select! {
             biased;
             _ = closed.notified() => return shut(&mut ws).await,
-            incoming = ws.next() => match incoming {
+            incoming = ws.next() => { heard = true; match incoming {
                 Some(Ok(Message::Text(text))) => report(handle, socket, deliver, "message", &(setup.scrub)(text.as_str())),
                 Some(Ok(Message::Binary(data))) => {
                     use base64::Engine;
@@ -194,7 +200,22 @@ async fn run(handle: usize, socket: i64, setup: Setup, mut rx: mpsc::Receiver<Ou
                 Some(Ok(_)) => {}
                 Some(Err(error)) => return fail(failure(&error)),
                 None => return report(handle, socket, deliver, "close", "1006"),
-            },
+            } },
+            _ = beat.tick() => {
+                if !std::mem::replace(&mut heard, false) {
+                    return fail("The WebSocket server stopped answering.");
+                }
+                let sent = tokio::select! {
+                    biased;
+                    _ = closed.notified() => return shut(&mut ws).await,
+                    sent = tokio::time::timeout(KEEPALIVE, ws.send(Message::Ping(Default::default()))) => sent,
+                };
+                match sent {
+                    Ok(Ok(())) => {}
+                    Ok(Err(error)) => return fail(failure(&error)),
+                    Err(_) => return fail("The WebSocket server stopped answering."),
+                }
+            }
             Some(out) = rx.recv() => {
                 let size = out.len();
                 let message = match out {
@@ -530,6 +551,22 @@ pub(crate) mod tests {
             assert!(closing.elapsed() < CLOSE_TIMEOUT + Duration::from_secs(2), "the socket's task outlived its close");
             std::thread::sleep(Duration::from_millis(20));
         }
+    }
+
+    #[test]
+    fn a_silent_server_is_noticed_and_an_idle_one_that_answers_stays_open() {
+        // Takes the handshake, then neither reads nor closes, as after a power cut.
+        let gone = server(|stream| async move {
+            let _ws = tokio_tungstenite::accept_async(stream).await.unwrap();
+            tokio::time::sleep(Duration::from_secs(20)).await;
+        });
+        let port = server(echo);
+        let (lost, idle) = (start(setup(&format!("ws://127.0.0.1:{gone}/"))), start(setup(&format!("ws://127.0.0.1:{port}/"))));
+        wait_for(idle, "open");
+        let seen = wait_for(lost, "close");
+        assert!(seen.contains(&("error".into(), "The WebSocket server stopped answering.".into())), "{seen:?}");
+        assert!(!events(idle).iter().any(|(kind, _)| kind == "close"));
+        close(idle);
     }
 
     #[test]

@@ -15,6 +15,7 @@ import {savedDefaults,defaultValues,differences,setDefaults,applyEverywhere} fro
 import {reorderDrag} from './reorder-drag.js';
 import {THEMES,isTheme,themeOf} from './themes.js';
 import {nightNow} from './general.js';
+import {sectionDrag,cutDrag,pageSide} from './stage-arrange.js';
 import {HIGHLIGHTS,TEXTS,placementColors,followsColors,colorKeys,placementOverride,writePreview,clearPreview,rebaseDraft} from './placement-colors.js';
 import {connectionLabel} from './display-name.js';
 import {commandBlocks,usesThisMac} from './setup-commands.js';
@@ -35,7 +36,7 @@ import {whereText,desktops,pinName,subtitle,columns,thumbBoxes,badgeText,startSi
 import {TOUCH_TEST_KEY,TOUCH_RESULT_KEY,requestTest,describe as describeTap} from './touch-test.js';
 import {ROUTE_KEY,takeSettingsRoute,settingsTarget} from './settings-route.js';
 import {appendPage,assignWidget,pickWidget} from './page-actions.js';
-import {presets,titles,id,resize,resizePlan,resizeMoving,freeSections,split,removeSection,layout,plugin,movePage,duplicatePage} from './model.js';
+import {presets,titles,id,resize,resizePlan,resizeMoving,freeSections,split,removeSection,swapSections,dockSection,dividers,moveDivider,regions,layout,plugin,movePage,duplicatePage} from './model.js';
 import {dismissMenus} from './menus.js';
 import {pageWallpaper,wallpaperUrl,tileAlpha,TILE_STYLES,DEFAULT_DIM,DEFAULT_TILES} from './page-wallpaper.js';
 import {addBundledDmdPage,ensure,state,current,activate,save,invoke,el,button,field,select} from './common.js';
@@ -557,13 +558,13 @@ let stage=null;
 function liveStage(){
   if(stage?.panel.isConnected)return stage;
   const panel=el('section','panel editor-stage'),bar=el('div','stage-bar'),screen=el('div','live-screen'),caption=el('div','row stage-caption');
-  const frame=el('iframe','live-frame'),hits=el('div','stage-hits');
+  const frame=el('iframe','live-frame'),hits=el('div','stage-hits'),cuts=el('div','stage-cuts');
   frame.title='Live page';frame.src='index.html';frame.tabIndex=-1;frame.setAttribute('aria-hidden','true');
   // The Edge is showing another page (swiped there): offer to bring this one back.
   const note=el('div','stage-note');
   note.append(el('span','','The Edge is showing another page.'),button('Show this page',()=>{const target=config.pages.find(v=>v.id===st.page);if(target)activate(target)},'primary'));
-  screen.append(frame,hits,note);panel.append(bar,screen,caption);
-  const st={panel,bar,screen,caption,frame,hits,page:null};
+  screen.append(frame,hits,cuts,note);panel.append(bar,screen,caption);
+  const st={panel,bar,screen,caption,frame,hits,cuts,page:null};
   const fit=()=>{
     const vertical=general().vertical,native=frame.hasAttribute('data-native-viewport');
     const [w,h]=native?(vertical?[EDGE[1],EDGE[0]]:EDGE):dimensions(vertical);
@@ -572,15 +573,25 @@ function liveStage(){
     frame.style.transform='translate(-50%,-50%) scale('+(Math.min(screen.clientWidth/w,screen.clientHeight/h)||0)+')';
     st.place();
   };
-  // Lay each click target over its section as the dashboard drew it.
+  st.grid=()=>frame.contentDocument?.querySelector('.tile-grid[data-page="'+CSS.escape(st.page||'')+'"]:not([hidden])');
+  // Lay each click target over its section as the dashboard drew it, and each cut's line in the gap.
   st.place=()=>{
-    const doc=frame.contentDocument,grid=doc?.querySelector('.tile-grid[data-page="'+CSS.escape(st.page||'')+'"]:not([hidden])');
+    const doc=frame.contentDocument,grid=st.grid();
     const tiles=grid?[...grid.children].filter(n=>n.classList.contains('tile')):[];
     const fr=frame.getBoundingClientRect(),sr=screen.getBoundingClientRect(),scale=fr.width/(frame.offsetWidth||1);
     for(const hit of hits.children){
       const r=tiles[+hit.dataset.index]?.getBoundingClientRect();
       hit.hidden=!r?.width;if(hit.hidden)continue;
       Object.assign(hit.style,{left:fr.left-sr.left+r.left*scale+'px',top:fr.top-sr.top+r.top*scale+'px',width:r.width*scale+'px',height:r.height*scale+'px'});
+    }
+    const boxOf=ids=>[...hits.children].filter(h=>!h.hidden&&ids.includes(h.dataset.id)).map(h=>({l:h.offsetLeft,t:h.offsetTop,r:h.offsetLeft+h.offsetWidth,b:h.offsetTop+h.offsetHeight}));
+    for(const line of cuts.children){
+      const a=boxOf(line.cut.before),b=boxOf(line.cut.after),all=[...a,...b];
+      line.hidden=!a.length||!b.length;if(line.hidden)continue;
+      const span=(from,to)=>[Math.min(...all.map(v=>v[from])),Math.max(...all.map(v=>v[to]))];
+      const middle=(from,to)=>(Math.max(...a.map(v=>v[to]))+Math.min(...b.map(v=>v[from])))/2;
+      if(line.across){const [t,e]=span('t','b');Object.assign(line.style,{left:middle('l','r')+'px',top:t+'px',height:e-t+'px'})}
+      else{const [l,e]=span('l','r');Object.assign(line.style,{top:middle('t','b')+'px',left:l+'px',width:e-l+'px'})}
     }
     const elsewhere=!tiles.length&&!!doc?.querySelector('.tile-grid[data-page="'+CSS.escape(st.page||'')+'"]');
     screen.dataset.state=tiles.length?'ready':elsewhere?'elsewhere':'loading';
@@ -712,20 +723,50 @@ function layouts(){
     configureSection(live(),i,kind);
   };
   const vertical=general().vertical,st=liveStage();st.page=p.id;
+  // Arranging: a drag of a section, or Option (Alt) with an arrow key, moves its widget.
+  const nameOf=s=>s.kind==='empty'?'Empty section':titles[s.kind]||config.plugins.find(x=>x.id===s.kind)?.title||handoffTitle(config,s.kind)||'Missing plugin';
+  const sections=()=>[...st.hits.children].filter(h=>!h.hidden).map(h=>({id:h.dataset.id,name:h.dataset.name,empty:h.classList.contains('empty'),rect:h.getBoundingClientRect()}));
+  const place=(page,moved,target,side)=>side==='center'?swapSections(page,moved,target):dockSection(page,moved,target,pageSide(side,vertical));
+  // A drop that would leave the page as it is, or a section too small, isn't offered.
+  const can=(moved,target,side)=>{
+    const was=live(),next=structuredClone(was),shape=v=>JSON.stringify(regions(v).map((r,i)=>[v.slots[i].id,...[r.x,r.y,r.w,r.h].map(n=>n.toFixed(4))]).sort());
+    try{place(next,moved,target,side)}catch{return false}
+    return shape(next)!==shape(was);
+  };
+  const arrange=(moved,target,side)=>change(()=>{const page=live();place(page,moved,target,side);index=page.slots.findIndex(v=>v.id===moved)});
+  const nudge=(e,moved)=>{
+    const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+    if(!dir||!e.altKey)return;
+    e.preventDefault();
+    const all=sections(),middle=r=>[r.left+r.width/2,r.top+r.height/2],[x,y]=middle(all.find(v=>v.id===moved).rect);
+    const far=v=>{const [a,b]=middle(v.rect),along=(a-x)*dir[0]+(b-y)*dir[1],aside=Math.abs((a-x)*dir[1])+Math.abs((b-y)*dir[0]);return along>1&&aside<=along*2?along+aside:Infinity};
+    const next=all.filter(v=>v.id!==moved&&far(v)<Infinity).sort((a,b)=>far(a)-far(b))[0];
+    if(next&&arrange(moved,next.id,'center'))st.hits.querySelector('[data-id="'+CSS.escape(moved)+'"]>.stage-select')?.focus();
+  };
+  // The click that follows a drag doesn't select.
+  let dragged=false;
   // A click target over each section of the live page: select, add, remove, or drop a widget.
   st.hits.replaceChildren(...p.slots.map((s,i)=>{
     const empty=s.kind==='empty';
-    const name=empty?'Empty section':titles[s.kind]||config.plugins.find(x=>x.id===s.kind)?.title||handoffTitle(config,s.kind)||'Missing plugin';
-    const hit=el('div','stage-hit'+(i===index?' selected':'')+(empty?' empty':''));hit.dataset.index=i;hit.hidden=true;
-    const b=button('',()=>{index=i;render();if(empty)pickWidget(config,kind=>assign(i,kind),{stateOf})},'stage-select');
+    const name=nameOf(s);
+    const hit=el('div','stage-hit'+(i===index?' selected':'')+(empty?' empty':''));Object.assign(hit.dataset,{index:i,id:s.id,name});hit.hidden=true;
+    const b=button('',()=>{if(dragged)return;index=i;render();if(empty)pickWidget(config,kind=>assign(i,kind),{stateOf})},'stage-select');
     b.setAttribute('aria-pressed',String(i===index));b.setAttribute('aria-label',(empty?'Add a widget to':name+',')+' section '+(i+1));
     // A widget dragged from the tray: the section under it lights up and says what a drop does.
     hit.dataset.drop=empty?'Drop to place here':'Drop to replace '+name;
     const label=el('span','stage-label');label.append(empty?icon('plus'):tag(s.kind),el('span','',empty?'Add widget':name));
     hit.append(b,label);
+    if(!empty&&p.slots.length>1){
+      b.title='Drag onto another widget to swap them, or to a side of it or of the page to place it there. '+(onMac?'Option':'Alt')+' with an arrow key swaps too.';
+      b.onkeydown=e=>nudge(e,s.id);
+      b.addEventListener('pointerdown',e=>sectionDrag(e,hit,{id:s.id,label,screen:st.screen,sections,can:(target,side)=>can(s.id,target,side),
+        drop:(target,side)=>arrange(s.id,target,side),done:()=>{dragged=true;setTimeout(()=>dragged=false,0)}}));
+    }
     if(i===index){
-      const handle=(cls,symbol,text,dir)=>{const h=button('',()=>change(()=>split(live(),i,dir)),'stage-handle '+cls);h.append(icon(symbol));h.title=text;h.setAttribute('aria-label',text+' section '+(i+1));return h};
-      hit.append(handle('split','split','Split',vertical?'row':'column'),handle('stack','stack','Stack',vertical?'column':'row'));
+      const handle=(cls,symbol,text,dir,before)=>{const h=button('',()=>change(()=>{split(live(),i,dir,before);if(before)index=i+1}),'stage-handle '+cls);h.append(icon(symbol));h.title=text;h.setAttribute('aria-label',text+' section '+(i+1));return h};
+      const across=vertical?'row':'column',down=vertical?'column':'row';
+      hit.append(handle('split before','split','Add a section on the left of',across,true),handle('split','split','Add a section on the right of',across),
+        handle('stack before','stack','Add a section above',down,true),handle('stack','stack','Add a section below',down));
     }
     if(!empty||p.slots.length>1){
       const text=empty?'Remove empty section '+(i+1):'Remove '+name+' from section '+(i+1);
@@ -733,6 +774,30 @@ function layouts(){
       remove.title=text;remove.setAttribute('aria-label',text);hit.append(remove);
     }
     return hit;
+  }));
+  // The lines between sections: drag one, or focus it and use the arrow keys, to resize what is beside it.
+  const lines=dividers(p),percent=v=>Math.round(v*100)+' %';
+  st.cuts.replaceChildren(...lines.map((cut,n)=>{
+    const across=(cut.axis==='x')!==vertical,line=el('div','stage-cut '+(across?'across':'down')),share=el('span','cut-share');
+    Object.assign(line,{cut,across,tabIndex:0,hidden:true,title:'Drag to resize. Double-click to make both sides equal.'});
+    line.append(share);line.setAttribute('role','separator');line.setAttribute('aria-orientation',across?'vertical':'horizontal');
+    const names=ids=>ids.map(v=>nameOf(p.slots.find(q=>q.id===v))).join(', ');
+    line.setAttribute('aria-label','Between '+names(cut.before)+' and '+names(cut.after));
+    for(const [key,v] of [['now',cut.at],['min',cut.min],['max',cut.max]])line.setAttribute('aria-value'+key,String(Math.round(v*100)));
+    const show=boxes=>{const grid=st.grid();if(grid)layout(grid,p.preset,boxes,vertical);st.place()};
+    const keep=at=>{if(change(()=>moveDivider(live(),cut,at)))st.cuts.children[n]?.focus({preventScroll:true})};
+    line.ondblclick=()=>keep((cut.start+cut.end)/2);
+    line.onkeydown=e=>{
+      const step={ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1}[e.key];
+      if(step&&(e.key==='ArrowLeft'||e.key==='ArrowRight')===across){e.preventDefault();keep(cut.at+step*.02)}
+    };
+    line.addEventListener('pointerdown',e=>{
+      const grid=st.grid()?.getBoundingClientRect(),fr=st.frame.getBoundingClientRect(),scale=fr.width/(st.frame.offsetWidth||1);
+      if(grid)cutDrag(e,line,{cut,across,length:(across?grid.width:grid.height)*scale,others:lines.filter(v=>v!==cut&&v.axis===cut.axis).map(v=>v.at),
+        preview:at=>{const next=structuredClone(p);moveDivider(next,cut,at);show(next.regions);share.textContent=percent(at-cut.start)+' · '+percent(cut.end-at)},
+        drop:keep,cancel:()=>show(p.regions)});
+    });
+    return line;
   }));
   st.place();
   const presetGrid=el('div','preset-grid');
@@ -751,6 +816,7 @@ function layouts(){
   const shapeToggle=el('summary','shape-toggle');shapeToggle.append(el('span','','Shape · '+shapeName),icon('chevron'));
   shapeToggle.setAttribute('aria-label','Layout shape: '+shapeName);
   presetGrid.setAttribute('role','group');presetGrid.setAttribute('aria-label','Layout presets');
+  presetGrid.append(el('p','sub shape-hint','Or arrange it yourself: drag a widget onto another to swap them, or to a side to place it there. Drag the line between two to resize them.'));
   shape.append(shapeToggle,presetGrid);
   strip.querySelector('.page-tools').prepend(shape,pageControls(p));
   const preview=previewButton();preview.classList.remove('primary');strip.querySelector('.page-tools').append(preview);

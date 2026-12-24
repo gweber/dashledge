@@ -552,7 +552,43 @@
 .settings .stage-handle .admin-icon {margin:0!important;width:20px;height:20px}
 .stage-handle.split {right:10px;top:50%;margin-top:-22px}
 .stage-handle.stack {bottom:10px;left:50%;margin-left:-22px}
+.stage-handle.split.before {right:auto;left:10px}
+.stage-handle.stack.before {bottom:auto;top:10px}
+/* In a small section the four handles shrink and move to its edges, so they never cover each other. */
+.stage-hit {container-type:size}
+@container (max-width:190px) or (max-height:150px) {
+  .settings .stage-handle {width:26px;height:26px}
+  .settings .stage-handle .admin-icon {width:13px;height:13px}
+  .stage-handle.split {right:3px;margin-top:-13px}.stage-handle.split.before {left:3px}
+  .stage-handle.stack {bottom:3px;margin-left:-13px}.stage-handle.stack.before {top:3px}
+  .settings .stage-hit .cell-remove {width:26px;height:26px;right:3px;top:3px;font-size:12px}
+}
 .settings .stage-hit .cell-remove {width:36px;height:36px;right:8px;top:8px;font-size:15px;border-color:#5d605b;background:#121311e6;color:var(--fg)}
+/* Arranging a page: a widget dragged to a new place, with the space it would take, and the lines between sections. */
+.stage-select {touch-action:none;user-select:none;-webkit-user-select:none}
+.stage-hit.moving {opacity:.45}
+.section-dragging .stage-handle,.section-dragging .cell-remove,.section-dragging .stage-cuts {visibility:hidden}
+.section-dragging,.section-dragging * {cursor:grabbing!important}
+.stage-label.section-ghost {position:fixed;z-index:1000;left:0;top:0;opacity:1;max-width:260px;box-shadow:0 10px 26px #000a}
+.section-zone {position:absolute;z-index:3;display:grid;place-items:center;box-sizing:border-box;padding:6px;border:3px solid var(--lime);border-radius:8px;background:#ece6d6d9;color:var(--ink);font-size:15px;font-weight:650;text-align:center;pointer-events:none;overflow:hidden}
+.section-zone[hidden] {display:none}
+.stage-cuts {position:absolute;inset:0;pointer-events:none}
+.stage-cut {position:absolute;z-index:2;display:grid;place-items:center;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;outline:0}
+.stage-cut[hidden] {display:none}
+.stage-cut.across {width:14px;margin-left:-7px;cursor:col-resize}
+.stage-cut.down {height:14px;margin-top:-7px;cursor:row-resize}
+.stage-cut::before {content:"";border-radius:9px;background:var(--lime);opacity:.4;transition:opacity .12s}
+.stage-cut.across::before {width:4px;height:min(38px,60%)}
+.stage-cut.down::before {height:4px;width:min(38px,60%)}
+.stage-cut:hover::before,.stage-cut:focus-visible::before,.stage-cut.moving::before {opacity:1}
+.stage-cut.across:is(:hover,:focus-visible,.moving)::before {height:100%}
+.stage-cut.down:is(:hover,:focus-visible,.moving)::before {width:100%}
+.cut-share {position:absolute;display:none;padding:4px 10px;border-radius:999px;background:var(--lime);color:var(--ink);font-size:13px;font-weight:650;white-space:nowrap;box-shadow:0 6px 16px #0009}
+.stage-cut.moving .cut-share {display:block}
+.cut-moving-x,.cut-moving-x * {cursor:col-resize!important}
+.cut-moving-y,.cut-moving-y * {cursor:row-resize!important}
+.settings .shape-hint {grid-column:1/-1;margin:4px 6px 6px;font-size:13px}
+
 /* The pager names the page, so the screen title is for assistive tech only. */
 .settings .admin-heading.quiet-heading {position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0}
 .settings .editor-stage {width:min(100%,1120px);margin-inline:auto}

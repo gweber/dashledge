@@ -172,7 +172,8 @@ Open **Settings → Edge**. It shows the current page on a model of the Edge, wi
 
 1. Choose **+ Add page**, then a **Shape**: one widget across the whole screen, or a split into up to six sections.
 2. Drag a widget from the tray onto a section. Every section shows an outline while you drag, and the one under the pointer says whether the widget will go there or replace what’s there. You can also select a section and choose **Change**.
-3. Select a section to open its settings card. It holds that placement’s options, its connection, its colors, **Split** and **Stack**.
+3. Select a section to open its settings card. It holds that placement’s options, its connection, its colors, **Split** and **Stack**. The buttons on its four sides add a section there.
+4. Arrange the page your way. Drag a widget onto another one to swap them, or to a side of it, or of the whole page, to place it there; the outline shows where it will go. Drag the line between two sections to resize them. It snaps to even sizes, and holding Option (Alt elsewhere) moves it freely.
 
 The Edge updates live as you edit, **Undo** steps back, and **Show Window Preview** opens the page in a floating window.
 

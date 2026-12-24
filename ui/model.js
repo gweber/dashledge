@@ -178,13 +178,14 @@ function applyDivisions(page,tree){
   place(tree,{x:0,y:0,w:1,h:1});
   page.divisions=tree;page.regions=page.slots.map(s=>boxes.get(s.id));
 }
-export function split(page,index,axis){
+// Cut a section in two. The new, empty one goes after it (right or below), or before it.
+export function split(page,index,axis,before=false){
   const box=regions(page)[index];
   if(!box||!['row','column'].includes(axis))throw Error('Choose a section to split');
   if(axis==='column'?box.w<.09:box.h<.22)throw Error('This section is too small for another touch target');
   const existing=page.slots[index],added=slot();
-  const tree=editDivisions(page,existing.id,{axis:axis==='column'?'x':'y',parts:[existing,added].map(s=>({weight:1,node:s.id}))});
-  page.slots.splice(index+1,0,added);applyDivisions(page,tree);
+  const tree=editDivisions(page,existing.id,{axis:axis==='column'?'x':'y',parts:(before?[added,existing]:[existing,added]).map(s=>({weight:1,node:s.id}))});
+  page.slots.splice(before?index:index+1,0,added);applyDivisions(page,tree);
 }
 export function removeSection(page,index){
   const selected=page.slots[index];
@@ -192,6 +193,87 @@ export function removeSection(page,index){
   if(page.slots.length<2)throw Error('Keep one section on the page.');
   const tree=editDivisions(page,selected.id,null);
   page.slots.splice(index,1);applyDivisions(page,tree);
+}
+// Arranging a page freely. Its sections are a tree of cuts ({axis, parts: [{weight, node}]}),
+// so moving a section or a cut never leaves a gap or an overlap. No section gets smaller
+// than half of the smallest one `split` cuts.
+const SMALLEST={x:.045,y:.11},NEAR=1e-6;
+const SIDES={left:['x',0],right:['x',1],top:['y',0],bottom:['y',1]};
+const cutsOf=page=>page.divisions??recoverDivisions(regions(page).map((r,i)=>({...r,id:page.slots[i].id})));
+const leaves=node=>typeof node==='string'?[node]:node.parts.flatMap(p=>leaves(p.node));
+const total=node=>node.parts.reduce((sum,p)=>sum+p.weight,0);
+// The least length a part of the page can have along `axis`.
+function least(node,axis){
+  if(typeof node==='string')return SMALLEST[axis];
+  const parts=node.parts.map(p=>least(p.node,axis)*(node.axis===axis?total(node)/p.weight:1));
+  return Math.max(...parts);
+}
+// Trade two sections' places. Each widget keeps its section ID, settings and connection.
+export function swapSections(page,a,b){
+  const i=page.slots.findIndex(s=>s.id===a),j=page.slots.findIndex(s=>s.id===b);
+  if(i<0||j<0||i===j)throw Error('Choose two sections to swap.');
+  if(page.divisions)page.divisions=renameLeaves(page.divisions,new Map([[a,b],[b,a]]));
+  [page.slots[i],page.slots[j]]=[page.slots[j],page.slots[i]];
+}
+// Move a section to one side ('left', 'right', 'top', 'bottom') of another, or of the whole
+// page when `target` is null. The space it leaves goes to its neighbors. Beside a neighbor in
+// the same row or column it only changes the order; otherwise it takes half of the target, or
+// a third of the page.
+export function dockSection(page,moved,target,side){
+  const [axis,after]=SIDES[side]||[],ids=page.slots.map(s=>s.id);
+  if(!axis||moved===target||!ids.includes(moved)||(target!==null&&!ids.includes(target))||ids.length<2)throw Error('Choose where the section goes.');
+  let reordered=false;
+  const reorder=node=>{
+    if(typeof node==='string')return node;
+    const from=node.parts.findIndex(p=>p.node===moved);
+    if(from>=0&&node.axis===axis&&node.parts.some(p=>p.node===target)){
+      const parts=[...node.parts],[part]=parts.splice(from,1);
+      parts.splice(parts.findIndex(p=>p.node===target)+after,0,part);
+      reordered=true;return {axis,parts};
+    }
+    return {...node,parts:node.parts.map(p=>({...p,node:reorder(p.node)}))};
+  };
+  const pair=(node,share)=>{const parts=[{weight:1-share,node},{weight:share,node:moved}];return {axis,parts:after?parts:parts.reverse()}};
+  const place=node=>node===target?pair(node,.5):typeof node==='string'?node:{...node,parts:node.parts.map(p=>({...p,node:place(p.node)}))};
+  let tree=reorder(cutsOf(page));
+  if(!reordered){const rest=editDivisions(page,moved,null);tree=target===null?pair(rest,1/3):place(rest)}
+  if(least(tree,'x')>1+NEAR||least(tree,'y')>1+NEAR)throw Error('There isn’t enough room there.');
+  // Keep the sections in reading order, which is the order a preset fills in.
+  const order=leaves(tree);
+  page.slots.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
+  applyDivisions(page,tree);
+}
+// The cuts of a page: where each one is, how far it can move, and the sections on its two
+// sides. `path` and `index` name it for moveDivider.
+export function dividers(page){
+  const found=[];
+  const walk=(node,start,length,path)=>{
+    if(typeof node==='string')return;
+    const {axis,parts}=node,sum=total(node);let offset=start[axis];
+    parts.forEach((part,index)=>{
+      const size=length[axis]*part.weight/sum,next=parts[index+1],at=offset+size;
+      if(next){
+        const end=at+length[axis]*next.weight/sum;
+        found.push({path,index,axis,at,start:offset,end,min:Math.min(at,offset+least(part.node,axis)),max:Math.max(at,end-least(next.node,axis)),
+          before:leaves(part.node),after:leaves(next.node)});
+      }
+      walk(part.node,{...start,[axis]:offset},{...length,[axis]:size},[...path,index]);
+      offset=at;
+    });
+  };
+  // A layout edited by hand may have no shared cuts.
+  try{walk(cutsOf(page),{x:0,y:0},{x:1,y:1},[])}catch{return []}
+  return found;
+}
+// Move one cut to `at`, a share of the page from its left or top, within its limits.
+export function moveDivider(page,{path,index},at){
+  const cut=dividers(page).find(d=>d.index===index&&d.path.join()===path.join());
+  if(!cut||!Number.isFinite(at))throw Error('This layout changed. Try again.');
+  const tree=structuredClone(cutsOf(page));
+  const {parts}=path.reduce((node,i)=>node.parts[i].node,tree),both=parts[index].weight+parts[index+1].weight;
+  const share=(Math.max(cut.min,Math.min(cut.max,at))-cut.start)/(cut.end-cut.start);
+  parts[index].weight=both*share;parts[index+1].weight=both*(1-share);
+  applyDivisions(page,tree);
 }
 export function layout(grid,preset,custom,vertical=false){
   const source=custom||regions({preset});

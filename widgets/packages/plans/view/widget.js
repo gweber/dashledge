@@ -15,7 +15,7 @@
   // A reading that stops arriving for this long means the collector stopped.
   const OFFLINE_AFTER = 20000;
   let snapshot, offline = false, lastRead = 0, loading = false;
-  let prefs = {accounts: ['*'], names: {}, fiveHour: true, weekDial: true};
+  let prefs = {accounts: ['*'], names: {}, fiveHour: true, weekDial: true, gauges: 'left', weekMark: 'left'};
   let drawn = '', offered = '';
 
   function el(tag, cls = '', text = '') {
@@ -47,19 +47,19 @@
     line.append(mark, text);
     return line;
   }
-  // `week` marks on the scale how much of the week is left, to read the arc against.
+  // `week` marks on the scale how much of the week is left or gone.
   function dial(w, now, week = null) {
     const face = el('div', 'pm-dial'), scale = el('i', 'pm-scale'), arc = el('i', 'pm-arc'), center = el('span', 'pm-dial-center');
-    const s = w && M.windowState(w, now);
-    arc.style.setProperty('--sweep', ((s?.left ?? 0) * 2.7) + 'deg');
+    const s = w && M.windowState(w, now), shown = s && M.gauge(s.left, prefs.gauges);
+    arc.style.setProperty('--sweep', ((shown ?? 0) * 2.7) + 'deg');
     scale.setAttribute('aria-hidden', 'true');
     arc.setAttribute('aria-hidden', 'true');
     if (s) {
       const value = el('span', 'pm-value');
-      value.append(el('b', '', String(s.left)), el('small', '', '%'));
-      center.append(value, el('span', 'pm-dial-label', 'left'));
+      value.append(el('b', '', String(shown)), el('small', '', '%'));
+      center.append(value, el('span', 'pm-dial-label', prefs.gauges));
       face.setAttribute('role', 'img');
-      face.setAttribute('aria-label', s.left + '% left · ' + w.label + (week ? ' · ' + M.positionText(week) : ''));
+      face.setAttribute('aria-label', shown + '% ' + prefs.gauges + ' · ' + w.label + (week ? ' · ' + M.positionText(week, prefs.gauges, prefs.weekMark) : ''));
     } else {
       center.append(el('b', 'pm-no-reading', '—'));
       face.setAttribute('aria-hidden', 'true');
@@ -67,19 +67,19 @@
     face.append(scale, arc, center);
     if (week) {
       const now = el('i', 'pm-now');
-      now.style.setProperty('--at', (week.time * 2.7) + 'deg');
+      now.style.setProperty('--at', (M.gauge(week.time, prefs.weekMark) * 2.7) + 'deg');
       now.setAttribute('aria-hidden', 'true');
       face.append(now);
     }
     return face;
   }
   function meter(w, now) {
-    const s = M.windowState(w, now), row = el('div', 'pm-window'), labels = el('div', 'pm-window-label');
+    const s = M.windowState(w, now), shown = M.gauge(s.left, prefs.gauges), row = el('div', 'pm-window'), labels = el('div', 'pm-window-label');
     row.dataset.level = s.level;
     const when = s.expired ? 'reset' : s.idle ? 'not started' : w.reset ? M.windowCaption(w, now).replace('Resets in ', 'resets ') : '';
-    labels.append(el('span', '', w.label), el('b', '', s.left + '% left'));
+    labels.append(el('span', '', w.label), el('b', '', shown + '% ' + prefs.gauges));
     const bar = el('div', 'pm-track'), fill = el('i');
-    fill.style.width = s.left + '%';
+    fill.style.width = shown + '%';
     bar.append(fill);
     row.append(labels, bar);
     if (when) row.append(el('small', 'pm-when', when));
@@ -102,7 +102,7 @@
     const when = M.windowCaption(w, now);
     if (when) caption.append(el('span', 'pm-reset', when));
     const ahead = M.paceText(M.pace(w, now), w.reset, now), runsOut = ahead.startsWith('At this pace');
-    if (week) caption.append(paceLine(M.positionText(week), false));
+    if (week) caption.append(paceLine(M.positionText(week, prefs.gauges, prefs.weekMark), false));
     if (ahead && (!week || runsOut)) caption.append(paceLine(ahead, runsOut));
     return box;
   }
@@ -167,7 +167,7 @@
 
   function draw() {
     const now = Date.now(), visible = M.visibleAccounts(shown(now), prefs);
-    const version = JSON.stringify([visible, prefs.names, prefs.fiveHour, prefs.weekDial, !!snapshot, offline, Math.floor(now / 60000)]);
+    const version = JSON.stringify([visible, prefs.names, prefs.fiveHour, prefs.weekDial, prefs.gauges, prefs.weekMark, !!snapshot, offline, Math.floor(now / 60000)]);
     if (version === drawn) return;
     drawn = version;
     // Keep the user's place in a row of accounts across live updates.
@@ -190,7 +190,7 @@
   // the list or a status line changes, so an open settings sheet isn't redrawn every poll.
   function offer() {
     if (!snapshot) return;
-    const options = M.accountOptions(shown(Date.now()), Date.now(), context());
+    const options = M.accountOptions(shown(Date.now()), Date.now(), context(), prefs.gauges);
     const key = JSON.stringify(options);
     if (key === offered) return;
     offered = key;
@@ -223,8 +223,9 @@
   }
 
   host.subscribe(state => {
-    const s = state.settings || {};
-    prefs = {accounts: Array.isArray(s.accounts) ? s.accounts : ['*'], names: s.names && typeof s.names === 'object' ? s.names : {}, fiveHour: s.fiveHour !== false, weekDial: s.weekDial !== false};
+    const s = state.settings || {}, gauges = s.gauges === 'used' ? 'used' : 'left';
+    prefs = {accounts: Array.isArray(s.accounts) ? s.accounts : ['*'], names: s.names && typeof s.names === 'object' ? s.names : {}, fiveHour: s.fiveHour !== false, weekDial: s.weekDial !== false, gauges,
+      weekMark: ['left', 'used'].includes(s.weekMark) ? s.weekMark : gauges};
     // Dials and meters follow the placement's Highlight color unless it keeps the providers' own.
     box.dataset.providerColors = String(s.providerColors === true);
     draw();

@@ -10,7 +10,7 @@ import vm from 'node:vm';
 
 // The view's model is a classic script (views load it with <script>); run it the same way.
 vm.runInThisContext(readFileSync(new URL('../widgets/packages/plans/view/plan-model.js',import.meta.url),'utf8'));
-const {accountOptions,accountStatus,badges,pace,paceText,position,positionText,primaryWindow,shownAccount,visibleAccounts,weekWindow,windowCaption,windowState}=globalThis.planModel;
+const {accountOptions,accountStatus,badges,gauge,pace,paceText,position,positionText,primaryWindow,shownAccount,visibleAccounts,weekWindow,windowCaption,windowState}=globalThis.planModel;
 
 test('Codex uses reported windows and preserves a genuine zero',()=>{
   assert.deepEqual(codexWindows({codex:{primary:{usedPercent:0,windowDurationMins:10080,resetsAt:123}},extra:{limitName:'Extra',primary:{usedPercent:67,windowDurationMins:300},secondary:{usedPercent:null}}}),[
@@ -256,4 +256,18 @@ test('the 5-hour allowance can be left out of a placement', () => {
   assert.deepEqual([...shownAccount({windows: [{...week, label: 'Extra · 5-hour', minutes: 300}, week]}, false, now).windows], [week]);
   const only = {windows: [five]};
   assert.equal(shownAccount(only, false, now), only, 'an account with nothing else keeps it');
+});
+
+test('gauges can show usage running toward the point the week has reached', () => {
+  const now = Date.now(), week = used => ({label: 'Weekly', used, reset: now + 0.4 * 7 * 86400000, minutes: 10080});
+  const text = used => positionText(position(week(used), now), 'used');
+  assert.equal(gauge(76), 76);
+  assert.equal(gauge(76, 'used'), 24);
+  assert.equal(text(40), '60% of the week gone · 20% under pace');
+  assert.equal(text(71), '60% of the week gone · 11% over pace');
+  assert.equal(text(61), '60% of the week gone · right on pace');
+  assert.equal(positionText(position(week(40), now), 'left', 'used'), '60% of the week gone · 20% to spare', 'the mark can run its own way');
+  assert.equal(positionText(position(week(71), now), 'used', 'left'), '40% of the week left · 11% over pace');
+  const account = {id: 'a', provider: 'Claude', name: 'x', at: now, state: 'ok', windows: [week(40)]};
+  assert.match(accountOptions([account], now, {}, 'used')[0].detail, /^40% used · Weekly/);
 });

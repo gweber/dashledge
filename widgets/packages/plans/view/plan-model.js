@@ -95,11 +95,15 @@ function position(w, now) {
   return {time, left: s.left, spare: s.left - time};
 }
 
-function positionText(p) {
+/** `show` is what the gauges show, `mark` what the week's mark shows; the verdict depends on neither. */
+function positionText(p, show = 'left', mark = show) {
   if (!p) return '';
-  const verdict = Math.abs(p.spare) < 3 ? 'right on pace' : p.spare > 0 ? p.spare + '% to spare' : -p.spare + '% over pace';
-  return p.time + '% of the week left · ' + verdict;
+  const verdict = Math.abs(p.spare) < 3 ? 'right on pace' : p.spare > 0 ? p.spare + (show === 'used' ? '% under pace' : '% to spare') : -p.spare + '% over pace';
+  return gauge(p.time, mark) + '% of the week ' + (mark === 'used' ? 'gone' : 'left') + ' · ' + verdict;
 }
+
+/** A share left as a gauge or the week's mark shows it: what is left, or what is used with the rest open on the other side. */
+function gauge(left, show = 'left') { return show === 'used' ? 100 - left : left; }
 
 /** The line under the dial for a window. */
 function windowCaption(w, now) {
@@ -155,13 +159,13 @@ function badges(a) {
  * What this view offers Dashledge for the placement's "Accounts" setting: each account
  * with its status, so the settings list reads like the tile.
  */
-function accountOptions(all, now, context) {
+function accountOptions(all, now, context, show = 'left') {
   return all.map(a => {
     const s = accountStatus(a, now, context), p = s.reading && primaryWindow(a.windows, now);
-    const detail = p ? windowState(p, now).left + '% left · ' + p.label + ' · ' + s.title : s.title + (s.detail ? ' — ' + s.detail : '');
+    const detail = p ? gauge(windowState(p, now).left, show) + '% ' + show + ' · ' + p.label + ' · ' + s.title : s.title + (s.detail ? ' — ' + s.detail : '');
     return {value: a.id, label: a.provider + (a.plan ? ' ' + a.plan : '') + ' · ' + a.name, detail: detail.slice(0, 120)};
   });
 }
 
-root.planModel = {LOW, CRITICAL, OLD_READING, remaining, windowState, shownAccount, primaryWindow, weekWindow, position, positionText, pace, until, ago, paceText, windowCaption, titles, accountStatus, visibleAccounts, badges, accountOptions};
+root.planModel = {LOW, CRITICAL, OLD_READING, remaining, windowState, shownAccount, primaryWindow, weekWindow, position, positionText, gauge, pace, until, ago, paceText, windowCaption, titles, accountStatus, visibleAccounts, badges, accountOptions};
 })(globalThis);

@@ -3,7 +3,7 @@
   "id": "plans",
   "title": "AI Plan Monitor",
   "description": "Claude, Codex, Grok and MiniMax subscription limits, remaining allowance and local reset times.",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "category": "AI & development",
   "platforms": ["macos"],
   "icon": "view/icon.svg",
@@ -43,6 +43,17 @@
       "maxLength": 48
     },
     {
+      "id": "gauges",
+      "label": "Gauges show",
+      "type": "choice",
+      "default": "left",
+      "options": [
+        {"value": "left", "label": "What’s left"},
+        {"value": "used", "label": "What’s used"}
+      ],
+      "help": "What’s used fills the gauges as you spend and leaves the rest open."
+    },
+    {
       "id": "fiveHour",
       "label": "5-hour allowance",
       "type": "toggle",
@@ -54,7 +65,19 @@
       "label": "Week dial",
       "type": "toggle",
       "default": true,
-      "help": "Show the weekly allowance as a dial with a mark for how much of the week is left."
+      "help": "Show the weekly allowance as a dial with a mark for how far along the week is."
+    },
+    {
+      "id": "weekMark",
+      "label": "Week mark shows",
+      "type": "choice",
+      "default": "match",
+      "options": [
+        {"value": "match", "label": "Same as the gauges"},
+        {"value": "used", "label": "Time gone"},
+        {"value": "left", "label": "Time left"}
+      ],
+      "help": "Where the mark sits on the week’s dial. It lines up with the gauge only when both show the same."
     },
     {
       "id": "providerColors",

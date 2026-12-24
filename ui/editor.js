@@ -67,6 +67,11 @@ const main=document.querySelector('#editor');
 // Tabs that were split or merged, so an old route or button still lands somewhere.
 const tabAlias={General:'Display',About:'Updates'};
 const sourcesStatus=new Map();
+// Repaints the row of a connection that is on screen now, by the same key, when a test ends.
+const sourcePaints=new Map();
+// The latest running test of each connection. An edit drops it, so a late answer about the old key is ignored.
+const sourceTests=new Map();
+function forgetTest(source){const key=source.kind+'|'+source.address;sourcesStatus.delete(key);sourceTests.delete(key)}
 function decorated(label,action,symbol,cls=''){const b=button(label,action,cls);b.prepend(icon(symbol));return b}
 function heading(text,actions){const h=el('header','admin-heading');h.append(el('h1','',text));if(actions)h.append(actions);return h}
 // This Mac (This computer off the Mac): Display & touch, Appearance and Voice, one switch apart.
@@ -930,8 +935,14 @@ function sourceForm(widget,existing,{step=null,onSaved=null}={}){
       const need=snmpFields(level.value);
       await invoke('set_snmp_usm',{kind:obj.kind,address:obj.address,level:level.value,authProtocol:need.auth?authProtocol.value:null,privProtocol:need.privacy?privProtocol.value:null,privPassphrase:need.privacy&&privacy.value?privacy.value:null});
     }else if(f.snmp)await invoke('set_snmp_usm',{kind:obj.kind,address:obj.address,level:null});
+    // Credentials are kept per address, so a new address has none yet.
+    const moved=existing&&obj.address.replace(/\/+$/,'')!==existing.address.replace(/\/+$/,'');
+    if(moved&&f.credential&&!f.credential.optional&&!secretRow.field.hidden&&!key){secret.focus();throw Error('The address changed. Enter the '+(f.credential.label||'credential').toLowerCase()+' again: the saved one belongs to the old address.')}
+    if(moved&&f.username&&!user){username.focus();throw Error('The address changed. Enter the username again: the saved one belongs to the old address.')}
     if(key||user)await invoke('set_secret',{kind:obj.kind,address:obj.address,secret:key,...(user?{user}:{})});
     if(certificate&&!certificate.node.hidden)await certificate.save(obj.address);
+    // What the last test said was about the old address or key.
+    if(existing)forgetTest(existing);forgetTest(obj);
     change(()=>{if(existing)config.sources[config.sources.findIndex(item=>item.id===existing.id)]=obj;else config.sources.push(obj);
       if(connectionsFor(config,widget).length===1)useDefault(config,widget,obj.id);
     },false);
@@ -1058,11 +1069,11 @@ function removeConnection(s){
       for(const [kind,id] of Object.entries(config.widgetDefaults||{}))if(id===s.id)delete config.widgetDefaults[kind];
       for(const p of config.pages)for(const w of p.slots)if(w.source===s.id)w.source=defaultSource(config,w.kind);
     },false);
-    sourcesStatus.delete(s.kind+'|'+s.address);
+    forgetTest(s);
   },'Remove');
 }
 function connectionsTab(){
-  const tests=[];
+  const tests=[];sourcePaints.clear();
   const testAll=button('Test all',async()=>{testAll.disabled=true;try{await Promise.all(tests.map(t=>t.test()))}finally{testAll.disabled=false}});
   testAll.disabled=!config.sources.length;
   main.append(heading('Connections',row(testAll,decorated('Add connection',addConnection,'plus','primary'))));
@@ -1094,11 +1105,16 @@ function connectionsTab(){
       if(known)title.setAttribute('aria-label',titleOf(kind)+' widget page');
       details.append(title,el('small','sub',use),el('code','endpoint',s.address),health);
       const test=async()=>{
-        sourcesStatus.set(key,'Testing…');health.textContent=said('Testing…');paint();
+        const running={};sourceTests.set(key,running);
+        sourcesStatus.set(key,'Testing…');sourcePaints.get(key)?.();
         let result='Connected';
         try{await invoke('source_read',{kind:s.kind,address:s.address,sourceType:s.type||null})}
-        catch(e){result=String(e)}finally{sourcesStatus.set(key,result);health.textContent=said(result);paint()}
+        catch(e){result=String(e)}
+        // The screen may have been redrawn, or the connection edited, since this began.
+        if(sourceTests.get(key)!==running)return;
+        sourceTests.delete(key);sourcesStatus.set(key,result);sourcePaints.get(key)?.();
       };
+      sourcePaints.set(key,()=>{health.textContent=said(sourcesStatus.get(key));paint()});
       tests.push({key,test});
       const testButton=button('Test',async()=>{testButton.disabled=true;try{await test()}finally{testButton.disabled=false}});
       testButton.setAttribute('aria-label','Test '+connectionLabel(s));actions.append(testButton);

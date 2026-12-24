@@ -25,6 +25,7 @@ import {applyWallpaper,wallpaperIds} from './page-wallpaper.js';
 import {desktopParams,desktopTarget,MISSING} from './desktop-host.js';
 import {TOUCH_TEST_KEY,TOUCH_RESULT_KEY,readRequest,placeTarget,judge} from './touch-test.js';
 import {onMac,thisComputer} from './platform.js';
+import {untilNextSecond,patchChildren} from './tile-draw.js';
 import {waitingHandoff,handoffTitle} from './upgrade-handoff.js';
 // Where the page selector's Edit button opens Settings. index.html says Mac; other systems
 // say this computer.
@@ -67,7 +68,7 @@ function shared(key,fetcher,seconds){
   let f=feeds.get(key);if(!f){f={next:0};feeds.set(key,f)}
   if(!f.loading&&Date.now()>=f.next){
     f.loading=true;f.next=Date.now()+seconds*1000;
-    fetcher().then(d=>{f.data=d;f.error=null}).catch(e=>{f.error=String(e)}).finally(()=>{f.loading=false;for(const t of tiles)if(t.feed===key)renderTile(t)});
+    fetcher().then(d=>{f.data=d;f.error=null}).catch(e=>{f.error=String(e)}).finally(()=>{f.loading=false;for(const t of tiles)if(t.feed===key)drawTile(t)});
   }return f;
 }
 function remote(tile,src,plugin){
@@ -202,9 +203,18 @@ function renderTile(t){
     while(box.children.length>nodes.length)box.lastElementChild.remove();
     return;
   }
-  const offsets=[box,...box.querySelectorAll('.list')].map(n=>n.scrollTop);
-  box.replaceChildren(...(instrumentKinds.includes(kind)?nodes:[el('h2','',title),...nodes]));
-  [box,...box.querySelectorAll('.list')].forEach((n,i)=>{if(offsets[i])n.scrollTop=offsets[i]});
+  patchChildren(box,[el('h2','',title),...nodes]);
+}
+// Draw one tile. A widget that throws says so in its own section: it must not keep the
+// rest of the page from drawing or end the once-a-second loop.
+function drawTile(t){
+  try{renderTile(t)}
+  catch(error){
+    console.error('Dashledge: tile',t.slot.kind,error);
+    const note=el('div','package-disabled');
+    note.append(el('strong','','This widget couldn’t draw'),el('p','',String(error?.message||error)));
+    t.box.replaceChildren(note);
+  }
 }
 // Preserve original subviews, scroll positions and metric histories across page changes.
 // Keeping the iframe in the document also avoids WebKit reloading it on reattachment.
@@ -274,13 +284,13 @@ function mount(){
       const instances=p.slots.map(slot=>({slot,pageId:p.id,box:el('article','tile')}));
       grid.hidden=p.id!==page.id;grid.append(...instances.map(t=>t.box));$('#tiles').append(grid);
       view={grid,tiles:instances,signature};mountedPages.set(p.id,view);
-      for(const tile of instances)if(originalKinds.includes(tile.slot.kind)||config.plugins.some(v=>v.id===tile.slot.kind)||['spotify','applemusic'].includes(tile.slot.kind))renderTile(tile);
+      for(const tile of instances)if(originalKinds.includes(tile.slot.kind)||config.plugins.some(v=>v.id===tile.slot.kind)||['spotify','applemusic'].includes(tile.slot.kind))drawTile(tile);
     }
     layout(view.grid,p.preset,p.regions,prefs.vertical);
     // A page-level change such as its wallpaper doesn't rebuild the page, so apply it here.
     // A section pinned on its own fills its window at the size it has on the Edge: no frame.
     applyWallpaper(view.grid,target?.single?null:p);
-    if(p.id===page.id){view.grid.hidden=false;tiles=view.tiles;tiles.forEach(renderTile)}
+    if(p.id===page.id){view.grid.hidden=false;tiles=view.tiles;tiles.forEach(drawTile)}
     else if(!view.grid.hidden){conceal(view.grid);view.grid.hidden=true}
   }
   if($('#picker')?.open)renderPages();
@@ -385,17 +395,17 @@ async function tick(){
     }
     for(const t of tiles){
       if(!fresh&&(instrumentKinds.includes(t.slot.kind)||config.plugins.some(p=>p.id===t.slot.kind&&p.feed==='mac')))continue;
-      if(!t.box.querySelector('.edge-pressed')&&!t.box.matches(':active'))renderTile(t);
+      if(!t.box.querySelector('.edge-pressed')&&!t.box.matches(':active'))drawTile(t);
     }
     for(const view of mountedPages.values()){
       if(!view.grid.hidden)continue;
       for(const tile of view.tiles){
         const f=feeds.get(tile.feed);
-        if((f&&!f.loading&&Date.now()>=f.next)||fresh&&config.plugins.some(v=>v.id===tile.slot.kind&&v.feed==='mac'&&v.view==='trend'))renderTile(tile);
+        if((f&&!f.loading&&Date.now()>=f.next)||fresh&&config.plugins.some(v=>v.id===tile.slot.kind&&v.feed==='mac'&&v.view==='trend'))drawTile(tile);
       }
     }
   }
-  timer=setTimeout(tick,1000);
+  timer=setTimeout(tick,untilNextSecond(Date.now()));
 }tick();window.addEventListener('blur',()=>conceal(mountedPages.get(page.id)?.grid));
 window.addEventListener('pagehide',()=>{clearTimeout(timer);for(const view of mountedPages.values())removePage(view);mountedPages.clear()});
 

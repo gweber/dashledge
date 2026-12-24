@@ -12,6 +12,7 @@ import {catalogGroups,widgetInfo,installed,connectionsFor,defaultSource,useDefau
 import {packageFacts, permissionSummary} from './package-manifest.js';
 import {settingsForm,settingValues} from './package-settings.js';
 import {savedDefaults,defaultValues,differences,setDefaults,applyEverywhere} from './setting-defaults.js';
+import {reorderDrag} from './reorder-drag.js';
 import {HIGHLIGHTS,TEXTS,followsColors,colorKeys,placementOverride,writePreview,clearPreview,rebaseDraft} from './placement-colors.js';
 import {connectionLabel} from './display-name.js';
 import {commandBlocks,usesThisMac} from './setup-commands.js';
@@ -628,32 +629,26 @@ function pageStrip(p){
     search.type='search';search.placeholder='Filter pages or widgets';search.setAttribute('aria-label','Filter pages');
     const searchBox=el('div','search-box');searchBox.append(icon('find'),search);
     list.setAttribute('role','listbox');list.setAttribute('aria-label','Pages');
-    const PAGE_TYPE='application/x-dashledge-page';
-    let draggedPage=-1;
+    // The click that follows a drag isn't a choice, and a double-click's first one waits for
+    // the second: choosing closes the menu.
+    let dragged=false,choosing=0;
+    const pick=(item,e)=>{clearTimeout(choosing);if(dragged||e.detail>1)return;if(e.detail===1)choosing=setTimeout(()=>choose(item),250);else choose(item)};
     const fill=()=>{
       const query=pageQuery.trim().toLowerCase();
       const rows=[];
       config.pages.forEach((item,at)=>{
         const names=widgetNames(item);
         if(query&&!item.name.toLowerCase().includes(query)&&!names.some(n=>n.toLowerCase().includes(query)))return;
-        const active=item.id===p.id,option=button('',()=>choose(item),'page-option'+(active?' selected':''));
+        const active=item.id===p.id,option=button('',e=>pick(item,e),'page-option'+(active?' selected':''));
         option.setAttribute('role','option');option.setAttribute('aria-selected',String(active));
         if(active)option.setAttribute('aria-current','page');
         option.append(el('span','page-number',String(at+1)),el('span','page-name',item.name),widgetIcons(item));
         option.title=(names.length?names.join(', '):'No widgets')+'\nDouble-click to rename'+(query?'':'. Drag to reorder.');
-        option.ondblclick=e=>{e.preventDefault();nameDialog('Rename page',item.name,name=>change(()=>{item.name=name}))};
+        option.ondblclick=e=>{e.preventDefault();clearTimeout(choosing);nameDialog('Rename page',item.name,name=>change(()=>{item.name=name}))};
         // Reordering a filtered list would be ambiguous, so only the full list drags.
         if(!query){
-          option.draggable=true;
-          option.ondragstart=e=>{e.dataTransfer.setData(PAGE_TYPE,item.id);e.dataTransfer.effectAllowed='move';draggedPage=at};
-          option.ondragend=()=>{draggedPage=-1};
-          option.ondragover=e=>{if(!e.dataTransfer.types.includes(PAGE_TYPE)||draggedPage===at)return;e.preventDefault();option.classList.add(draggedPage<at?'drop-after':'drop-before')};
-          option.ondragleave=()=>option.classList.remove('drop-after','drop-before');
-          option.ondrop=e=>{
-            option.classList.remove('drop-after','drop-before');
-            const moved=e.dataTransfer.getData(PAGE_TYPE);if(!moved||moved===item.id)return;
-            e.preventDefault();change(()=>movePage(config,moved,at));
-          };
+          option.addEventListener('pointerdown',e=>reorderDrag(e,option,list,options,to=>change(()=>movePage(config,item.id,to)),
+            ()=>{dragged=true;setTimeout(()=>dragged=false,0)}));
         }
         rows.push(option);
       });
@@ -664,6 +659,12 @@ function pageStrip(p){
     menu.onkeydown=e=>{
       const all=options(),at=all.indexOf(document.activeElement);
       if(e.key==='Escape'){e.preventDefault();pageMenuOpen=false;pageQuery='';render();main.querySelector('.page-picker-toggle')?.focus();return}
+      // Option (Alt) with an arrow moves the page itself.
+      if(e.altKey&&(e.key==='ArrowDown'||e.key==='ArrowUp')&&at>=0&&!pageQuery.trim()){
+        e.preventDefault();const to=at+(e.key==='ArrowDown'?1:-1);
+        if(to>=0&&to<all.length){change(()=>movePage(config,config.pages[at].id,to));main.querySelectorAll('.page-option')[to]?.focus()}
+        return;
+      }
       if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const n=e.key==='ArrowDown'?(at<0?0:Math.min(at+1,all.length-1)):(at<=0?-1:at-1);if(n<0)search.focus();else all[n]?.focus();return}
       if(e.key==='Enter'&&document.activeElement===search){e.preventDefault();all[0]?.click()}
     };

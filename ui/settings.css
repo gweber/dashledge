@@ -410,6 +410,7 @@
 .settings .page-option {display:flex;align-items:center;gap:9px;min-height:38px;padding:5px 8px 5px 5px;border:0;border-radius:7px;background:transparent;color:#d2d1ce;text-align:left}
 .settings .page-option:hover,.settings .page-option:focus-visible {background:#393835}
 .settings .page-option.selected {background:#2b2a25;color:#f1efe8}
+.settings .page-option {touch-action:none;user-select:none;-webkit-user-select:none}.settings .page-option.dragging {opacity:.55;cursor:grabbing}
 .settings .page-option.drop-before {box-shadow:inset 0 3px 0 var(--lime)}.settings .page-option.drop-after {box-shadow:inset 0 -3px 0 var(--lime)}
 .page-menu-hint,.page-empty {margin:2px 4px;font-size:var(--text-micro)}
 /* Which placements an editor changes: this one, every one, or every new one. */

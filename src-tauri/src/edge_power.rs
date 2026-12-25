@@ -1,4 +1,4 @@
-//! Turns the Edge's panel off and on from the menu bar, over its video cable (DDC/CI, see
+//! Turns the Edge's panel off and on and sets its brightness from the menu bar, over its video cable (DDC/CI, see
 //! `ddc.m`). macOS keeps the display connected meanwhile, so windows stay where they are and
 //! the dashboard keeps running. Only the Mac has this; elsewhere the menu leaves it out.
 //!
@@ -6,6 +6,7 @@
 //! display is never turned off. The Edge's touchscreen goes away with its panel, so a touch
 //! can't wake it: the menu does, and quitting Dashledge turns it on again.
 
+use std::sync::atomic::{AtomicBool, AtomicI32, Ordering::SeqCst};
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -27,7 +28,11 @@ const POWER_OFF: u16 = 4;
 
 /// A display's settings, read and written over its cable.
 trait Panel {
-    fn get(&self, code: u8) -> Option<u16>;
+    /// The value and the highest one it takes.
+    fn read(&self, code: u8) -> Option<(u16, u16)>;
+    fn get(&self, code: u8) -> Option<u16> {
+        self.read(code).map(|(value, _)| value)
+    }
     fn set(&self, code: u8, value: u16) -> bool;
     fn wait(&self, time: Duration) {
         std::thread::sleep(time);
@@ -36,9 +41,11 @@ trait Panel {
 
 #[cfg(target_os = "macos")]
 impl Panel for Identity {
-    fn get(&self, code: u8) -> Option<u16> {
-        // SAFETY: a null `max` is allowed; the rest are plain numbers.
-        u16::try_from(unsafe { ew_ddc_get(self.vendor, self.model, self.serial, code, std::ptr::null_mut()) }).ok()
+    fn read(&self, code: u8) -> Option<(u16, u16)> {
+        let mut max = 0;
+        // SAFETY: `max` outlives the call; the rest are plain numbers.
+        let value = unsafe { ew_ddc_get(self.vendor, self.model, self.serial, code, &mut max) };
+        Some((u16::try_from(value).ok()?, u16::try_from(max).ok()?))
     }
     fn set(&self, code: u8, value: u16) -> bool {
         // SAFETY: plain numbers.
@@ -49,10 +56,12 @@ impl Panel for Identity {
 extern "C" {
     fn ew_ddc_get(vendor: u32, model: u32, serial: u32, code: u8, max: *mut i32) -> i32;
     fn ew_ddc_set(vendor: u32, model: u32, serial: u32, code: u8, value: u16) -> i32;
+    fn ew_brightness_slider(status_item: *mut std::ffi::c_void, index: std::ffi::c_long, changed: extern "C" fn(i32), opened: extern "C" fn());
+    fn ew_brightness_show(percent: i32);
 }
 #[cfg(not(target_os = "macos"))]
 impl Panel for Identity {
-    fn get(&self, _code: u8) -> Option<u16> {
+    fn read(&self, _code: u8) -> Option<(u16, u16)> {
         None
     }
     fn set(&self, _code: u8, _value: u16) -> bool {
@@ -93,6 +102,16 @@ fn switch_on(panel: &impl Panel, brightness: Option<u16>) -> bool {
         }
     }
     on
+}
+
+/// The panel's brightness in percent of what it can do.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn brightness(panel: &impl Panel) -> Option<i32> {
+    let (value, max) = panel.read(BRIGHTNESS).filter(|(_, max)| *max > 0)?;
+    Some((f64::from(value.min(max)) * 100. / f64::from(max)).round() as i32)
+}
+fn set_brightness(panel: &impl Panel, percent: i32, max: u16) -> bool {
+    panel.set(BRIGHTNESS, (f64::from(percent.clamp(0, 100)) * f64::from(max) / 100.).round() as u16)
 }
 
 /// The Edge while it's dark.
@@ -181,8 +200,53 @@ pub fn refresh_if_dark() {
 fn show_state(busy: std::sync::MutexGuard<'_, ()>) {
     let off = dark().is_some();
     let ready = off || matches!(crate::touch::edge_identity(), Some((edge, false)) if edge.get(POWER).is_some());
+    #[cfg(target_os = "macos")]
+    {
+        let level = crate::touch::edge_identity().filter(|_| !off).and_then(|(edge, _)| brightness(&edge));
+        // SAFETY: a plain number; it's shown on the main thread.
+        unsafe { ew_brightness_show(level.unwrap_or(-1)) };
+    }
     drop(busy);
     crate::tray::set_edge_power(off, ready);
+}
+
+/// Adds the brightness slider to the menu bar's menu. Main thread.
+#[cfg(target_os = "macos")]
+pub fn add_slider(status_item: *mut std::ffi::c_void, index: std::ffi::c_long) {
+    extern "C" fn opened() {
+        refresh();
+    }
+    // SAFETY: the status item is alive for the call, and both callbacks are plain functions.
+    unsafe { ew_brightness_slider(status_item, index, slid, opened) };
+}
+/// Where the slider was last dragged to and the Edge isn't yet; -1 when it's there.
+static WANTED: AtomicI32 = AtomicI32::new(-1);
+static SETTING: AtomicBool = AtomicBool::new(false);
+/// A drag sends many values, the cable takes a few a second: one thread sends the newest and
+/// skips those in between.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+extern "C" fn slid(percent: i32) {
+    WANTED.store(percent, SeqCst);
+    if SETTING.swap(true, SeqCst) {
+        return;
+    }
+    std::thread::spawn(|| loop {
+        {
+            let _busy = lock(&BUSY);
+            let edge = crate::touch::edge_identity().filter(|_| dark().is_none()).map(|(edge, _)| edge);
+            let max = edge.and_then(|edge| edge.read(BRIGHTNESS)).map(|(_, max)| max);
+            while let (percent @ 0.., Some(edge), Some(max)) = (WANTED.swap(-1, SeqCst), edge, max) {
+                if !set_brightness(&edge, percent, max) {
+                    crate::log("edge: didn't take the brightness");
+                }
+            }
+        }
+        SETTING.store(false, SeqCst);
+        // A value that came in just before that still needs a thread.
+        if WANTED.load(SeqCst) < 0 || SETTING.swap(true, SeqCst) {
+            return;
+        }
+    });
 }
 
 /// Before Dashledge quits: an Edge it turned off comes back on, since the menu goes too.
@@ -203,15 +267,16 @@ mod tests {
     struct Fake {
         power: RefCell<u16>,
         brightness: RefCell<u16>,
+        brightest: u16,
         deaf: RefCell<u32>,
         sent: RefCell<Vec<(u8, u16)>>,
     }
     fn fake(deaf: u32) -> Fake {
-        Fake { power: RefCell::new(1), brightness: RefCell::new(95), deaf: RefCell::new(deaf), sent: RefCell::default() }
+        Fake { power: RefCell::new(1), brightness: RefCell::new(95), brightest: 100, deaf: RefCell::new(deaf), sent: RefCell::default() }
     }
     impl Panel for Fake {
-        fn get(&self, code: u8) -> Option<u16> {
-            Some(if code == POWER { *self.power.borrow() } else { *self.brightness.borrow() })
+        fn read(&self, code: u8) -> Option<(u16, u16)> {
+            Some(if code == POWER { (*self.power.borrow(), 5) } else { (*self.brightness.borrow(), self.brightest) })
         }
         fn set(&self, code: u8, value: u16) -> bool {
             self.sent.borrow_mut().push((code, value));
@@ -258,6 +323,18 @@ mod tests {
     fn an_edge_that_stays_on_is_never_called_off() {
         assert_eq!(switch_off(&fake(1)), Ok(Some(95)), "the second command worked");
         assert_eq!(switch_off(&fake(99)), Err(()));
+    }
+
+    #[test]
+    fn the_slider_works_in_percent_of_what_the_panel_takes() {
+        let edge = fake(0);
+        assert_eq!(brightness(&edge), Some(95));
+        let edge = Fake { brightest: 255, ..fake(0) };
+        assert!(set_brightness(&edge, 40, 255));
+        assert_eq!((*edge.brightness.borrow(), brightness(&edge)), (102, Some(40)));
+        set_brightness(&edge, 400, 255);
+        assert_eq!(brightness(&edge), Some(100));
+        assert_eq!(brightness(&Fake { brightest: 0, ..fake(0) }), None);
     }
 
     #[test]

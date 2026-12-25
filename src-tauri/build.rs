@@ -27,6 +27,7 @@ fn macos() {
         .file("access.m")
         .file("web_view.m")
         .file("ddc.m")
+        .file("edge_slider.m")
         .flag("-fobjc-arc")
         .compile("edge_native");
     println!("cargo:rerun-if-changed=photos.m");
@@ -39,6 +40,7 @@ fn macos() {
     println!("cargo:rerun-if-changed=access.m");
     println!("cargo:rerun-if-changed=web_view.m");
     println!("cargo:rerun-if-changed=ddc.m");
+    println!("cargo:rerun-if-changed=edge_slider.m");
     for name in ["Photos", "Vision", "EventKit", "AVFoundation", "Foundation", "AppKit", "IOKit", "Metal", "CoreAudio", "Accelerate", "ScriptingBridge", "ImageIO", "LinkPresentation", "CoreServices"] {
         println!("cargo:rustc-link-lib=framework={name}");
     }

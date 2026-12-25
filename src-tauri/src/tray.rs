@@ -144,6 +144,15 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
             _ => {}
         })
         .build(app)?;
+    #[cfg(target_os = "macos")]
+    if let Some(tray) = app.tray_by_id("edge-starter") {
+        // Under "Turn Edge Off".
+        let _ = tray.with_inner_tray_icon(|tray| {
+            if let Some(item) = tray.ns_status_item() {
+                crate::edge_power::add_slider(objc2::rc::Retained::as_ptr(&item) as *mut std::ffi::c_void, 4);
+            }
+        });
+    }
     Ok(())
 }
 

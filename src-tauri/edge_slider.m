@@ -17,7 +17,14 @@ void ew_brightness_show(int percent);
     [self label];
     self.changed((int)lround(slider.doubleValue));
 }
-- (void)menuOpened:(__unused NSNotification *)note { self.opened(); }
+// A checkmark on any item moves the text of all of them to the right; the slider goes along.
+- (void)menuOpened:(__unused NSNotification *)note {
+    CGFloat left=14,right=NSWidth(self.item.view.frame)-14;
+    for(NSMenuItem *item in self.item.menu.itemArray)if(!item.hidden&&item.state!=NSControlStateValueOff)left=27;
+    [self.title setFrameOrigin:NSMakePoint(left,NSMinY(self.title.frame))];
+    self.slider.frame=NSMakeRect(left,NSMinY(self.slider.frame),right-left,NSHeight(self.slider.frame));
+    self.opened();
+}
 - (void)label {
     self.value.stringValue=self.slider.enabled?[NSString stringWithFormat:@"%ld%%",lround(self.slider.doubleValue)]:@"";
 }

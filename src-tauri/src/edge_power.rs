@@ -21,9 +21,9 @@ pub struct Identity {
 const POWER: u8 = 0xD6;
 const BRIGHTNESS: u8 = 0x10;
 const POWER_ON: u16 = 1;
-/// Standby: dark, but still listening to its cable. The deeper "off" values, 4 and 5, may
-/// leave a display that only its own button wakes.
-const POWER_OFF: u16 = 2;
+/// The Edge ignores 2 (standby). It takes 4, goes dark, reports 2 from then on and still
+/// listens to its cable. 5 may leave a display that only its own button wakes.
+const POWER_OFF: u16 = 4;
 
 /// A display's settings, read and written over its cable.
 trait Panel {
@@ -60,10 +60,19 @@ impl Panel for Identity {
     }
 }
 
-/// Turns the panel off. Returns the brightness it had, which some displays forget.
+/// Turns the panel off. Returns the brightness it had, which some displays forget. Taking
+/// a command isn't following it, so a panel that still says it's on is asked again. One
+/// that no longer answers is dark.
 fn switch_off(panel: &impl Panel) -> Result<Option<u16>, ()> {
     let brightness = panel.get(BRIGHTNESS);
-    if panel.set(POWER, POWER_OFF) { Ok(brightness) } else { Err(()) }
+    for _ in 0..3 {
+        let sent = panel.set(POWER, POWER_OFF);
+        panel.wait(Duration::from_millis(1000));
+        if sent && panel.get(POWER) != Some(POWER_ON) {
+            return Ok(brightness);
+        }
+    }
+    Err(())
 }
 
 /// Turns the panel on and gives it back its brightness. A panel that is waking may miss a
@@ -122,7 +131,7 @@ fn turn_off() {
             *lock(&DARK) = Some(Dark { edge, brightness, ours: true });
             crate::log("edge: turned off");
         }
-        Err(()) => crate::log("edge: didn't take the command to turn off"),
+        Err(()) => crate::log("edge: didn't turn off"),
     }
 }
 fn turn_on(was: Dark) {
@@ -189,8 +198,8 @@ mod tests {
     use super::*;
     use std::cell::RefCell;
 
-    /// A display that forgets its brightness when it's turned off, as the Edge does, and
-    /// misses the first `deaf` commands to turn on.
+    /// A display that, like the Edge, reports 2 when it's off and forgets its brightness. It
+    /// misses the first `deaf` power commands after each change.
     struct Fake {
         power: RefCell<u16>,
         brightness: RefCell<u16>,
@@ -208,10 +217,10 @@ mod tests {
             self.sent.borrow_mut().push((code, value));
             if code == BRIGHTNESS {
                 *self.brightness.borrow_mut() = value;
-            } else if value == POWER_ON && *self.deaf.borrow() > 0 {
+            } else if *self.deaf.borrow() > 0 {
                 *self.deaf.borrow_mut() -= 1;
             } else {
-                *self.power.borrow_mut() = value;
+                *self.power.borrow_mut() = if value == POWER_OFF { 2 } else { value };
                 if value == POWER_ON {
                     *self.brightness.borrow_mut() = 100;
                 }
@@ -225,22 +234,30 @@ mod tests {
     fn the_edge_comes_back_with_the_brightness_it_had() {
         let edge = fake(0);
         let before = switch_off(&edge).unwrap();
-        assert_eq!((before, *edge.power.borrow()), (Some(95), POWER_OFF));
+        assert_eq!((before, *edge.power.borrow()), (Some(95), 2));
         assert!(switch_on(&edge, before));
         assert_eq!((*edge.power.borrow(), *edge.brightness.borrow()), (POWER_ON, 95));
     }
 
     #[test]
     fn a_waking_edge_is_asked_again_but_not_forever() {
-        let edge = fake(2);
+        let edge = fake(0);
         let before = switch_off(&edge).unwrap();
+        *edge.deaf.borrow_mut() = 2;
         assert!(switch_on(&edge, before));
         assert_eq!(*edge.brightness.borrow(), 95);
 
-        let edge = fake(99);
         let before = switch_off(&edge).unwrap();
+        edge.sent.borrow_mut().clear();
+        *edge.deaf.borrow_mut() = 99;
         assert!(!switch_on(&edge, before));
-        assert_eq!(edge.sent.borrow().iter().filter(|s| **s == (POWER, POWER_ON)).count(), 4);
+        assert_eq!(*edge.sent.borrow(), vec![(POWER, POWER_ON); 4]);
+    }
+
+    #[test]
+    fn an_edge_that_stays_on_is_never_called_off() {
+        assert_eq!(switch_off(&fake(1)), Ok(Some(95)), "the second command worked");
+        assert_eq!(switch_off(&fake(99)), Err(()));
     }
 
     #[test]

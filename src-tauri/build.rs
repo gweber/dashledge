@@ -26,6 +26,7 @@ fn macos() {
         .file("spotify_spectrum.m")
         .file("access.m")
         .file("web_view.m")
+        .file("ddc.m")
         .flag("-fobjc-arc")
         .compile("edge_native");
     println!("cargo:rerun-if-changed=photos.m");
@@ -37,6 +38,7 @@ fn macos() {
     println!("cargo:rerun-if-changed=apple_music.m");
     println!("cargo:rerun-if-changed=access.m");
     println!("cargo:rerun-if-changed=web_view.m");
+    println!("cargo:rerun-if-changed=ddc.m");
     for name in ["Photos", "Vision", "EventKit", "AVFoundation", "Foundation", "AppKit", "IOKit", "Metal", "CoreAudio", "Accelerate", "ScriptingBridge", "ImageIO", "LinkPresentation", "CoreServices"] {
         println!("cargo:rustc-link-lib=framework={name}");
     }

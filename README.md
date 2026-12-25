@@ -198,6 +198,7 @@ Each CPU, GPU, Memory, Disk and Network placement has two choices in its card un
 | Open the page selector | Swipe up from the bottom middle, tap the middle of the left edge, or press **Option-P**. |
 | Edit the current page | Open the page selector and choose **Edit on Mac** (**Edit on this computer** on Windows and Linux). It opens that page in **Settings → Edge**. |
 | Change one placement | Tap the widget’s gear. It edits the same placement as **Settings → Edge**. |
+| Turn the Edge off and on | On a Mac with Apple silicon, click the Dashledge icon in the menu bar and choose **Turn Edge Off**, then **Turn Edge On**. macOS keeps it connected, so your windows stay put and the dashboard keeps running. Touch goes away with the picture, so a tap can’t wake it. Quitting Dashledge turns it on again. |
 | Reopen Settings | Click the Dashledge icon in the menu bar, or in the system tray on Windows and Linux. If you’ve hidden the icon, open Dashledge again from Applications, the Start menu or your app launcher: it brings back Settings. |
 
 ### 6. Pin widgets to your desktop

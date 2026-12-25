@@ -18,6 +18,7 @@ mod connections;
 mod desktop_layer;
 mod desktop_pins;
 mod dock_lock;
+mod edge_power;
 mod rundmd;
 mod instruments;
 mod spotify_queue;
@@ -715,13 +716,18 @@ pub fn run() {
             if !enabled || edge.is_none(){show_settings(app.handle().clone())?;}
             tray::set_status(if !enabled {"Edge off"} else if edge.is_some() {"On the Edge"}else{"Waiting for the Edge"});
 
+            edge_power::refresh();
+
             // Follow the Edge when it's plugged in, unplugged or rearranged, and
             // put the window back fullscreen if something knocked it out.
             let handle = app.handle().clone();
             std::thread::spawn(move || {
                 let mut last = edge;
-                loop {
+                for tick in 1u64.. {
                     std::thread::sleep(Duration::from_secs(3));
+                    if tick % 10 == 0 {
+                        edge_power::refresh_if_dark();
+                    }
                     let Some(win) = handle.get_webview_window("main") else {
                         last=None; continue;
                     };
@@ -741,6 +747,7 @@ pub fn run() {
                             } else {
                                 "Waiting for the Edge"
                             });
+                            edge_power::refresh();
                         }
                         let _ = handle.run_on_main_thread(move || place(&win, now));
                         last = now;
@@ -761,6 +768,7 @@ pub fn run() {
             #[cfg(not(target_os = "macos"))]
             let _ = app;
             if matches!(event, tauri::RunEvent::Exit) {
+                edge_power::restore();
                 widget_host::shutdown();
                 package_connector::shutdown();
             }

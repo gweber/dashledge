@@ -272,6 +272,15 @@ pub fn edge_rect() -> Option<Rect> {
     }
 }
 
+/// What the Edge calls itself on its video cable, for turning it off and on (edge_power.rs),
+/// and whether it's the main display. None when it isn't connected or this isn't a Mac.
+pub fn edge_identity() -> Option<(crate::edge_power::Identity, bool)> {
+    #[cfg(target_os = "macos")]
+    return mac::edge_identity();
+    #[cfg(not(target_os = "macos"))]
+    None
+}
+
 /// Whether a display this shape is an Edge: at least `EDGE_MIN_ASPECT` wide to tall,
 /// either way round.
 pub fn edge_shaped(w: f64, h: f64) -> bool {
@@ -850,17 +859,26 @@ mod mac {
                 "width":b.size.width,"height":b.size.height,"x":b.origin.x,"y":b.origin.y,"main":display.is_main()})
         }).collect()
     }
-    pub fn edge_rect() -> Option<Rect> {
+    fn edge_display() -> Option<CGDisplay> {
         let selected=crate::general::general_settings().display;
+        let area=|d:&CGDisplay|{let s=d.bounds().size;s.width*s.height};
         CGDisplay::active_displays().ok()?.into_iter().map(CGDisplay::new)
             .filter(|display|{
                 if !selected.is_empty(){return unsafe{owned(ew_display_uuid(display.id))}==selected;}
                 let s=display.bounds().size;
                 super::edge_shaped(s.width,s.height)
-            }).map(|display|{
-                let b=display.bounds();
-                Rect{x:b.origin.x,y:b.origin.y,w:b.size.width,h:b.size.height,rotation:display.rotation().round() as i32}
-            }).max_by(|a,b|(a.w*a.h).total_cmp(&(b.w*b.h)))
+            }).max_by(|a,b|area(a).total_cmp(&area(b)))
+    }
+    pub fn edge_rect() -> Option<Rect> {
+        edge_display().map(|display|{
+            let b=display.bounds();
+            Rect{x:b.origin.x,y:b.origin.y,w:b.size.width,h:b.size.height,rotation:display.rotation().round() as i32}
+        })
+    }
+    /// The Edge's vendor, model and serial, for commands over its video cable
+    /// (edge_power.rs), and whether it's the main display, which is never turned off.
+    pub fn edge_identity() -> Option<(crate::edge_power::Identity, bool)> {
+        edge_display().map(|d|(crate::edge_power::Identity{vendor:d.vendor_number(),model:d.model_number(),serial:d.serial_number()},d.is_main()))
     }
 
     #[link(name = "CoreFoundation", kind = "framework")]

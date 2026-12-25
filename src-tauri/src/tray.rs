@@ -22,6 +22,8 @@ const TRAY_ICON_IS_TEMPLATE: bool = cfg!(target_os = "macos");
 
 /// The status line at the top of the menu ("Waiting for the Edge", …).
 static STATUS: std::sync::OnceLock<MenuItem<Wry>> = std::sync::OnceLock::new();
+/// Turns the Edge's panel off and on (edge_power.rs). Only in the Mac's menu.
+static EDGE_POWER: std::sync::OnceLock<MenuItem<Wry>> = std::sync::OnceLock::new();
 /// The menu's login check, which Settings' switch keeps in step.
 static LOGIN: std::sync::OnceLock<CheckMenuItem<Wry>> = std::sync::OnceLock::new();
 
@@ -60,6 +62,15 @@ pub fn set_status(text: &str) {
     }
 }
 
+/// Names the power item for what a click does, and greys it out while there's no Edge that
+/// can be turned off.
+pub fn set_edge_power(off: bool, ready: bool) {
+    if let Some(item) = EDGE_POWER.get() {
+        let _ = item.set_text(if off { "Turn Edge On" } else { "Turn Edge Off" });
+        let _ = item.set_enabled(ready);
+    }
+}
+
 pub fn build(app: &AppHandle) -> tauri::Result<()> {
     let status = MenuItem::with_id(app, "status", "Waiting for the Edge", false, None::<&str>)?;
     let show = MenuItem::with_id(app, "show", "Show on Edge", true, None::<&str>)?;
@@ -89,6 +100,12 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
             &quit,
         ],
     )?;
+    if cfg!(target_os = "macos") {
+        // Under "Show on Edge". Enabled once the Edge has answered.
+        let power = MenuItem::with_id(app, "edge-power", "Turn Edge Off", false, None::<&str>)?;
+        menu.insert(&power, 3)?;
+        let _ = EDGE_POWER.set(power);
+    }
     let _ = STATUS.set(status);
     let _ = LOGIN.set(login.clone());
 
@@ -102,6 +119,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
         .show_menu_on_left_click(true)
         .on_menu_event(move |app, event| match event.id().as_ref() {
             "show" => crate::show_on_edge(app),
+            "edge-power" => crate::edge_power::toggle(),
             "login" => {
                 let auto = app.autolaunch();
                 let on = !auto.is_enabled().unwrap_or(false);

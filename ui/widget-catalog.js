@@ -155,7 +155,7 @@ export function syncInstalled(config,list){
 // already has a connection keeps it. The ID is fixed because the Edge and Settings each do
 // this on their own copy of the layout. Returns whether it connected one.
 function connectHelper(config,info){
-  const helper=info.sources?.max&&helperFor(info.id);
+  const helper=helperFor(info);
   if(!helper||config.sources.some(s=>s.kind===info.id))return false;
   config.sources.push({id:helper.id,name:'',kind:info.id,address:helper.address});
   useDefault(config,info.id,helper.id);

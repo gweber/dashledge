@@ -1,4 +1,5 @@
-import {leapAddress,leapShown,pairingText,bridgeLabel,findText} from './leap-pairing.js';
+import {leapPairing} from './leap-pairing.js';
+import {devicePairing} from './device-pairing.js';
 import {readPairingCode,pairingCodeText} from './pairing-code.js';
 import {slackSettings,slackAccount} from './slack.js';
 import {slackWidgets,slackTarget} from './slack-catalog.js';
@@ -986,12 +987,12 @@ function sourceForm(widget,existing,{step=null,onSaved=null}={}){
   // A CA certificate, for a package whose requests Dashledge makes itself (no collector,
   // so data, actions, connector, streams and images all trust it) or whose collector says
   // it trusts one. Offered for an https:// address on a form that signs in.
-  // A Lutron bridge pairs instead of taking a key: Rust waits for the bridge's button
-  // and keeps the certificate it signs.
-  const pairing=pairingField(kind,existing,address,()=>form().pairing);
+  // A device that pairs instead of taking a key: Rust waits for its button and keeps what
+  // it gives.
+  const pairing=pairingField(kind,existing,address,form);
   if(pairing){
     extra.push(pairing.node);
-    const offer=()=>{const leap=!!form().pairing;pairing.node.hidden=!leap;if(leap)address.type='text';if(leap&&/^leap:/i.test(address.value))address.value=leapShown(address.value)};
+    const offer=()=>{const pairs=!!form().pairing;pairing.node.hidden=!pairs;if(pairs){address.type='text';address.value=pairing.kit.shown(address.value)}};
     address.addEventListener('input',()=>pairing.moved());typePicker.addEventListener('change',offer);offer();
   }
   const certificate=live&&(!live.collector||live.collector.certificate)?certificateField(kind,existing):null;
@@ -1013,7 +1014,7 @@ function sourceForm(widget,existing,{step=null,onSaved=null}={}){
   const dialog=formDialog(title,[...(step?[step]:[]),typeField,guide,commands,...(code?[code.node]:[]),addressRow.field,usernameRow.field,levelRow,authRow,secretRow.field,privRow,privacyRow.field,nameRow.field,...extra],async()=>{
     const f=form();
     let saved;
-    if(f.pairing){saved=leapAddress(address.value);if(!pairing.paired(saved))throw Error('Pair with the bridge first.')}
+    if(f.pairing){saved=pairing.kit.read(address.value);if(!pairing.paired(saved))throw Error(pairing.kit.first)}
     else if(f.snmp)saved=snmpAddress(address.value);
     else{const u=new URL(address.value);if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.search||u.hash)throw Error('Use an HTTP(S) URL without embedded credentials or query');saved=u.href}
     const obj={id:existing?.id||id(),name:f.name?name.value.trim():existing?.name||'',kind,address:saved};
@@ -1059,58 +1060,61 @@ function pairingCodeField(fill){
   node.append(el('span','',pairingCodeText.label),el('small','sub',pairingCodeText.hint),code,status);
   return {node};
 }
-// Pairing with a Lutron bridge: Pair waits for the bridge's button (up to 3 minutes),
+// Pairing with a Lutron bridge or another device: Pair waits for its button,
 // Cancel stops the wait, and a failure keeps the rest of the form as typed. A saved
 // connection counts as paired until its address changes.
-function pairingField(kind,existing,address,uses){
-  if(!uses()&&!connectionForms(kind).some(f=>f.pairing))return null;
+function pairingField(kind,existing,address,form){
+  const first=[form(),...connectionForms(kind)].find(f=>f.pairing);
+  if(!first)return null;
+  const {scheme,address:read,label,found:findText,buttons,text:pairingText,calls}=first.pairing==='button'?devicePairing:leapPairing;
   const typed=()=>address.value;
   const status=el('small','sub pairing-status');status.setAttribute('role','status');
-  let pairedAt=existing&&/^leap:/i.test(existing.address)?existing.address:null,waiting=false;
+  let pairedAt=existing&&scheme.test(existing.address)?existing.address:null,waiting=false;
   const paint=(text,state='')=>{status.textContent=text;status.dataset.state=state};
   paint(pairedAt?pairingText.saved:pairingText.unpaired,pairedAt?'paired':'');
-  const pair=button(pairedAt?'Pair again':'Pair with bridge',async()=>{
-    let href;try{href=leapAddress(typed())}catch(e){paint(e.message,'error');return}
-    waiting=true;pair.disabled=true;cancel.hidden=false;paint(pairingText.waiting,'waiting');
-    try{const result=await invoke('leap_pair',{kind,address:href});pairedAt=href;paint(pairingText.paired(result?.leapVersion),'paired');pair.textContent='Pair again'}
+  const pair=button(pairedAt?'Pair again':buttons.pair,async()=>{
+    let href;try{href=read(typed())}catch(e){paint(e.message,'error');return}
+    waiting=true;pair.disabled=true;cancel.hidden=false;paint(pairingText.waiting(form().pairingPrompt),'waiting');
+    try{const result=await invoke(calls.pair,{kind,address:href,sourceType:form().type||null});pairedAt=href;paint(pairingText.paired(result),'paired');pair.textContent='Pair again'}
     catch(e){paint(e.message||String(e),'error');pair.textContent='Try again'}
     finally{waiting=false;pair.disabled=false;cancel.hidden=true}
   },'primary');
-  const cancel=button('Cancel pairing',()=>{let href;try{href=leapAddress(typed())}catch{return}invoke('leap_pair_cancel',{kind,address:href}).catch(()=>{})});
+  const cancel=button('Cancel pairing',()=>{let href;try{href=read(typed())}catch{return}invoke(calls.cancel,{kind,address:href}).catch(()=>{})});
   cancel.hidden=true;
   // An address whose bridge is already paired (a removed connection added again) needs
   // no button press: the vault still holds its certificate.
   let asked=0;
   const recall=async()=>{
-    let href;try{href=leapAddress(typed())}catch{return}
+    let href;try{href=read(typed())}catch{return}
     if(waiting||pairedAt===href)return;
     const mine=++asked;
-    const known=await invoke('leap_paired',{kind,address:href}).catch(()=>false);
-    if(known&&mine===asked&&!waiting&&leapAddress(typed())===href){pairedAt=href;paint(pairingText.already,'paired');pair.textContent='Pair again'}
+    const known=await invoke(calls.paired,{kind,address:href}).catch(()=>false);
+    if(known&&mine===asked&&!waiting&&read(typed())===href){pairedAt=href;paint(pairingText.already,'paired');pair.textContent='Pair again'}
   };
   // Find bridge: browse Bonjour for Lutron bridges and fill in the one chosen.
-  const found=el('div','bridge-list');found.setAttribute('role','group');found.setAttribute('aria-label','Bridges found');
+  const found=el('div','bridge-list');found.setAttribute('role','group');found.setAttribute('aria-label','Devices found');
   const findStatus=el('small','sub');findStatus.setAttribute('role','status');
-  const find=button('Find bridge',async()=>{
+  const find=button(buttons.find,async()=>{
     find.disabled=true;findStatus.textContent=pairingText.looking;found.replaceChildren();
     try{
-      const bridges=await invoke('leap_discover');
+      const bridges=await invoke(calls.find,{kind,sourceType:form().type||null});
       findStatus.textContent=findText(bridges);
-      found.replaceChildren(...bridges.map(b=>{const choose=button(bridgeLabel(b),()=>{address.value=b.host;address.dispatchEvent(new Event('input',{bubbles:true}));for(const x of found.children)x.setAttribute('aria-pressed',String(x===choose))},'bridge-choice');choose.setAttribute('aria-pressed','false');return choose}));
+      found.replaceChildren(...bridges.map(b=>{const choose=button(label(b),()=>{address.value=b.host;address.dispatchEvent(new Event('input',{bubbles:true}));for(const x of found.children)x.setAttribute('aria-pressed',String(x===choose))},'bridge-choice');choose.setAttribute('aria-pressed','false');return choose}));
       if(bridges.length===1&&!typed().trim())found.firstChild.click();
     }catch(e){findStatus.textContent=e.message||String(e)}
     finally{find.disabled=false}
   });
   const node=el('div','field pairing-field');
   node.append(el('span','','Pairing'),row(find),findStatus,found,status,row(pair,cancel));
-  if(!existing&&!typed().trim())setTimeout(()=>{if(!node.hidden)find.click()});
+  if(first.pairing==='button'&&!first.pairingFinds)find.hidden=true;
+  else if(!existing&&!typed().trim())setTimeout(()=>{if(!node.hidden)find.click()});
   setTimeout(recall);
   return {
-    node,
+    node,kit:{read,shown:address=>scheme.test(address)?(first.pairing==='button'?devicePairing:leapPairing).shown(address):address,first:pairingText.first},
     paired:href=>!waiting&&pairedAt===href,
     stop(){if(waiting)cancel.click()},
-    moved(){if(waiting)return;let href=null;try{href=leapAddress(typed())}catch{}
-      if(pairedAt&&href!==pairedAt){pairedAt=null;paint(pairingText.moved,'');pair.textContent='Pair with bridge'}
+    moved(){if(waiting)return;let href=null;try{href=read(typed())}catch{}
+      if(pairedAt&&href!==pairedAt){pairedAt=null;paint(pairingText.moved,'');pair.textContent=buttons.pair}
       else if(pairedAt)paint(pairingText.saved,'paired');
       recall()},
   };

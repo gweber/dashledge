@@ -76,6 +76,9 @@ Every view runs isolated. It can't reach the network, other widgets, Dashledge's
   | `"emby-token"`, `"pve-token"` | `X-Emby-Token`, `Authorization: PVEAPIToken=` | Emby, Proxmox |
   | `{"login": …}` | signs in with the saved username and key, then sends the session | qBittorrent, Frigate (port 8971), Dispatcharr |
   | `"lutron-leap"` | pairs with a Lutron bridge and keeps the certificate it signs; the connector talks LEAP with `dashledge.leap()` | Lutron Caseta, RA3 |
+  | `{"headers": {"X-Key-Id": "{user}", "X-Secret": "{key}"}}` | up to four headers, each with the saved username or key (this fork) | Alpaca |
+  | `{"pair": …}` | gets a key while the user presses the device's button, then sends it in a header, only to the device with the same certificate (this fork) | Philips Hue |
+  | `{"mac": "keys"}` | connects to a part of Dashledge on the Mac: `keys`, `focus`, `sensors` or `mixer` (this fork) | |
   | `"none"` | nothing | |
 
   A sign-in form names its route, body and fields, and where the session comes back:
@@ -87,6 +90,13 @@ Every view runs isolated. It can't reach the network, other widgets, Dashledge's
   ```
 
   `body` is `form` (the default) or `json`. A `cookie` session sends back what the reply set. A `token` session reads the JSON pointer and sends it in `header` (default `Authorization`), shaped by `format`. Dashledge signs in when it first needs to, keeps the session in memory, signs in again once when the server answers 401 or 403, and waits 15 seconds after a refused sign-in. Test always signs in afresh.
+
+  A pairing names the route that hands out keys, what to post there, where the reply holds the key and the header that carries it. `find` lets the form look for the device on the network:
+
+  ```json
+  "auth": {"pair": {"path": "api", "body": {"devicetype": "dashledge#computer"}, "key": "/0/success/username", "header": "hue-application-key",
+                    "prompt": "Press the round button on the bridge.", "find": "_hue._tcp"}}
+  ```
 
   The connection form asks for what the auth sends: a credential unless it is `"none"`, and a username for `basic` or `{user}` in a header format or sign-in form. One widget can talk to several products with `"types"`: each `{"id", "label"}` may bring its own `auth`, `test` and `setup`, the connection form asks which one, and your code reads it as `dashledge.connection.type` and `Dashledge.connectionType()`:
 

@@ -252,6 +252,8 @@ fn same_origin(url: &Url, connection: Option<&Url>) -> bool {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Credential {
     Header(String, String),
+    /// More than one header, such as a key ID and its secret.
+    Headers(Vec<(String, String)>),
     /// A query parameter Rust sets on the URL, replacing any the package wrote.
     Query(String, String),
 }
@@ -276,10 +278,13 @@ impl Credential {
             Auth::SnmpCommunity | Auth::SnmpUsm => None,
             // A LEAP connection carries a client certificate, never a header or query key.
             Auth::LutronLeap => None,
+            Auth::Headers(_) if user.is_empty() && key.is_empty() => None,
+            Auth::Headers(headers) => Some(Credential::Headers(headers.iter().map(|(name, value)| (name.clone(), filled(value, user, key))).collect())),
             Auth::Basic if user.is_empty() && key.is_empty() => None,
             Auth::Basic => header("Authorization", format!("Basic {}", base64::engine::general_purpose::STANDARD.encode(format!("{user}:{key}")))),
             _ if key.is_empty() => None,
-            Auth::Bearer => header("Authorization", format!("Bearer {key}")),
+            Auth::Pair(pair) => header(&pair.header, key.into()),
+            Auth::Bearer | Auth::Mac(_) => header("Authorization", format!("Bearer {key}")),
             Auth::EmbyToken => header("X-Emby-Token", key.into()),
             Auth::PveToken => header("Authorization", format!("PVEAPIToken={key}")),
             Auth::Header { name, format } => header(name, format.as_deref().map_or_else(|| key.into(), |f| f.replace("{user}", user).replace("{key}", key))),
@@ -287,31 +292,38 @@ impl Credential {
         }
     }
 
-    /// Put the credential on `url`. Returns the header to send, if it is one.
-    pub fn apply(&self, url: &mut Url) -> Option<(String, String)> {
+    /// Put the credential on `url`. Returns the headers to send, if it goes in any.
+    pub fn apply(&self, url: &mut Url) -> Vec<(String, String)> {
         match self {
-            Credential::Header(name, value) => Some((name.clone(), value.clone())),
+            Credential::Header(name, value) => vec![(name.clone(), value.clone())],
+            Credential::Headers(headers) => headers.clone(),
             Credential::Query(name, value) => {
                 let kept: Vec<(String, String)> = url.query_pairs().filter(|(k, _)| k != name.as_str()).map(|(k, v)| (k.into_owned(), v.into_owned())).collect();
                 url.query_pairs_mut().clear().extend_pairs(kept).append_pair(name, value);
-                None
+                Vec::new()
             }
         }
     }
 
-    /// The secret text to keep out of anything a package reads back.
-    fn secret(&self) -> &str {
+    /// The secret texts to keep out of anything a package reads back.
+    fn secrets(&self) -> Vec<&str> {
         match self {
-            Credential::Header(_, value) | Credential::Query(_, value) => value,
+            Credential::Header(_, value) | Credential::Query(_, value) => vec![value],
+            Credential::Headers(headers) => headers.iter().map(|(_, value)| value.as_str()).collect(),
         }
     }
+}
+
+/// `format` with the saved username or key in its one placeholder.
+fn filled(format: &str, user: &str, key: &str) -> String {
+    if format.contains("{user}") { format.replace("{user}", user) } else { format.replace("{key}", key) }
 }
 
 /// Replace a credential the server echoed (in a redirect's Location, a body…) before a
 /// package sees it. Short values aren't scrubbed: they would mangle ordinary text.
 fn scrub(text: &str, credential: Option<&Credential>, key: &str) -> String {
     let mut out = text.to_string();
-    for secret in [credential.map(Credential::secret).unwrap_or(""), key] {
+    for secret in credential.map(Credential::secrets).unwrap_or_default().into_iter().chain([key]) {
         if secret.len() >= 6 {
             // As `Credential::apply` writes it into a query string.
             let mut form = Url::parse("http://x/").unwrap();
@@ -327,9 +339,12 @@ fn scrub(text: &str, credential: Option<&Credential>, key: &str) -> String {
 /// streams). On the connection it carries the credential and trusts the saved CA, and
 /// its frames are scrubbed of the credential (`websocket.rs`).
 pub(crate) async fn open_socket(handle: usize, socket: i64, kind: &str, connection: Option<&Target>, auth: &Auth, url: Url) -> Result<(), String> {
-    let (mut url, mut header, mut ca) = (url, None, None);
+    let (mut url, mut headers, mut ca) = (url, Vec::new(), None);
     let (mut credential, mut key) = (None, String::new());
     if let Some(t) = connection.filter(|t| *auth != Auth::None && same_origin(&url, Some(&t.base))) {
+        if matches!(auth, Auth::Pair(_)) {
+            return Err("A paired device is reached with fetch, not over a WebSocket.".into());
+        }
         // The connection's saved CA is trusted for wss, as `send` trusts it for https.
         let (secret, saved_ca) = crate::connections::secret_and_ca(kind, &t.account)?;
         credential = match auth {
@@ -339,15 +354,15 @@ pub(crate) async fn open_socket(handle: usize, socket: i64, kind: &str, connecti
             }
             _ => Credential::for_auth(auth, &secret),
         };
-        header = credential.as_ref().and_then(|c| c.apply(&mut url));
+        headers = credential.as_ref().map(|c| c.apply(&mut url)).unwrap_or_default();
         ca = saved_ca;
         key = secret.key;
     }
-    let secrets = credential.as_ref().map(|c| c.secret().to_string()).into_iter().chain([key.clone()]).collect();
+    let secrets = credential.iter().flat_map(Credential::secrets).map(str::to_string).chain([key.clone()]).collect();
     let scrubbing = credential;
     let setup = crate::websocket::Setup {
         url,
-        header,
+        headers,
         ca,
         scrub: Box::new(move |text| scrub(text, scrubbing.as_ref(), &key)),
         secrets,
@@ -408,6 +423,8 @@ fn forbidden_header(name: &str, auth: &Auth) -> bool {
     matches!(lower.as_str(), "authorization" | "cookie" | "host" | "x-emby-token" | "proxy-authorization" | "content-length"
         | "accept-encoding" | "te" | "connection" | "keep-alive" | "transfer-encoding" | "upgrade")
         || matches!(auth, Auth::Header { name: own, .. } if own.eq_ignore_ascii_case(name))
+        || matches!(auth, Auth::Pair(pair) if pair.header.eq_ignore_ascii_case(name))
+        || matches!(auth, Auth::Headers(own) if own.keys().any(|own| own.eq_ignore_ascii_case(name)))
         || matches!(auth, Auth::Login(package_manifest::Login { session: package_manifest::LoginSession::Token { header, .. }, .. }) if header.eq_ignore_ascii_case(name))
 }
 
@@ -469,6 +486,10 @@ async fn to_connection(kind: &str, t: &Target, auth: &Auth, client: &reqwest::Cl
 /// A request to the connection with its saved credential, or its signed-in session:
 /// when the server refuses the session, sign in again once.
 async fn reply_from_connection(kind: &str, t: &Target, auth: &Auth, client: &reqwest::Client, secret: &Secret, request: Request) -> Result<Reply, String> {
+    // Pairing saves a key only for https; never send one another way.
+    if matches!(auth, Auth::Pair(_)) && (request.url.scheme() != "https" || secret.key.is_empty()) {
+        return Err("This device isn’t paired yet. Pair it in Settings, under Connections.".into());
+    }
     let Auth::Login(login) = auth else {
         return dispatch(client, Credential::for_auth(auth, secret), auth, secret, request).await;
     };
@@ -491,7 +512,7 @@ impl Exchange {
             Ok(text) => json!({"status": status, "headers": headers, "body": scrub(&text, self.credential.as_ref(), &self.key)}),
             Err(bytes) => {
                 use base64::Engine;
-                let mut masker = Masker::new(self.credential.as_ref().map(Credential::secret).into_iter().chain([self.key.as_str()]));
+                let mut masker = Masker::new(self.credential.iter().flat_map(Credential::secrets).chain([self.key.as_str()]));
                 let mut body = masker.push(bytes.as_bytes());
                 body.extend(masker.finish());
                 json!({"status": status, "headers": headers, "base64": base64::engine::general_purpose::STANDARD.encode(body)})
@@ -531,7 +552,7 @@ impl Reply {
 
     /// The secrets a live body must never carry to a view.
     pub(crate) fn masker(&self) -> Masker {
-        Masker::new(self.credential.as_ref().map(Credential::secret).into_iter().chain([self.key.as_str()]))
+        Masker::new(self.credential.iter().flat_map(Credential::secrets).chain([self.key.as_str()]))
     }
 }
 
@@ -596,7 +617,7 @@ impl Masker {
 /// Send a request with `credential`, which `exchange` gives only to the connection.
 async fn dispatch(client: &reqwest::Client, credential: Option<Credential>, auth: &Auth, secret: &Secret, request: Request) -> Result<Reply, String> {
     let mut url = request.url.clone();
-    let header = credential.as_ref().and_then(|c| c.apply(&mut url));
+    let own = credential.as_ref().map(|c| c.apply(&mut url)).unwrap_or_default();
     let method = reqwest::Method::from_bytes(request.method.as_bytes()).map_err(|_| "Unsupported method")?;
     let mut builder = client.request(method, url).timeout(request.timeout.unwrap_or(Duration::from_secs(15)));
     for (name, value) in &request.headers {
@@ -607,7 +628,7 @@ async fn dispatch(client: &reqwest::Client, credential: Option<Credential>, auth
             builder = builder.header(name.as_str(), value.as_str());
         }
     }
-    if let Some((name, value)) = header {
+    for (name, value) in own {
         builder = builder.header(name, value);
     }
     if let Some((start, end)) = request.range {
@@ -617,7 +638,7 @@ async fn dispatch(client: &reqwest::Client, credential: Option<Credential>, auth
         builder = builder.body(body);
     }
     // Errors are fixed text: a reqwest error names the URL, which may carry a query key.
-    let response = builder.send().await.map_err(|_| "Server unreachable".to_string())?;
+    let response = builder.send().await.map_err(|e| if matches!(auth, Auth::Pair(_)) { crate::pairing::failure(&e) } else { "Server unreachable" }.to_string())?;
     let status = response.status().as_u16();
     let headers: Map<String, Value> = response
         .headers()
@@ -2056,7 +2077,7 @@ mod tests {
         assert!(same_origin(&Url::parse("wss://ha.local:8123/ws").unwrap(), Some(&connection)));
         assert!(!same_origin(&Url::parse("https://api.example.com/").unwrap(), Some(&connection)));
         let key = |key: &str| Secret { user: String::new(), key: key.into() };
-        let header = |auth: &Auth, secret: &Secret| Credential::for_auth(auth, secret).and_then(|c| c.apply(&mut connection.clone()));
+        let header = |auth: &Auth, secret: &Secret| Credential::for_auth(auth, secret).and_then(|c| c.apply(&mut connection.clone()).pop());
         assert_eq!(header(&Auth::Bearer, &key("k")).unwrap(), ("Authorization".into(), "Bearer k".into()));
         assert_eq!(header(&Auth::EmbyToken, &key("k")).unwrap().0, "X-Emby-Token");
         assert!(Credential::for_auth(&Auth::Bearer, &key("")).is_none() && Credential::for_auth(&Auth::None, &key("k")).is_none());
@@ -2073,11 +2094,39 @@ mod tests {
     }
 
     #[test]
+    fn several_headers_go_together_and_none_is_read_back() {
+        let auth: Auth = serde_json::from_value(json!({"headers": {"X-Key-Id": "{user}", "X-Secret": "{key}"}})).unwrap();
+        let secret = Secret { user: "{key}-id".into(), key: "s3cret-key".into() };
+        let credential = Credential::for_auth(&auth, &secret).unwrap();
+        let sent = credential.apply(&mut Url::parse("https://h/").unwrap());
+        assert_eq!(sent, [("X-Key-Id".to_string(), "{key}-id".to_string()), ("X-Secret".to_string(), "s3cret-key".to_string())], "a saved value isn't a format");
+        assert_eq!(scrub("a {key}-id b s3cret-key", Some(&credential), ""), "a [credential] b [credential]");
+        assert!(forbidden_header("x-key-id", &auth) && forbidden_header("X-SECRET", &auth));
+    }
+
+    /// A paired device's key goes out only to that device, and nothing goes unpaired.
+    #[test]
+    fn a_paired_device_takes_requests_only_with_its_key_over_tls() {
+        let auth: Auth = serde_json::from_value(json!({"pair": {"path": "api", "body": {}, "key": "/k", "header": "X-Device-Key", "prompt": "Press"}})).unwrap();
+        let (base, heard) = crate::pairing::tests::device(vec![r#"{"echo":"one-long-key"}"#]);
+        let ask = |base: &Url, key: &str, client: &reqwest::Client| {
+            let (target, secret) = (Target { base: base.clone(), account: base.clone() }, Secret { user: String::new(), key: key.into() });
+            let request = Request { url: base.join("state").unwrap(), method: "GET".into(), headers: vec![("x-device-key".into(), "forged".into())], body: None, timeout: None, range: None };
+            tauri::async_runtime::block_on(to_connection("plugin.pair-test", &target, &auth, client, &secret, request))
+        };
+        let client = crate::pairing::first_seen().unwrap();
+        assert_eq!(ask(&base, "one-long-key", &client).unwrap().into_json()["body"], r#"{"echo":"[credential]"}"#);
+        assert_eq!(*heard.lock().unwrap(), ["GET /state key=one-long-key"]);
+        assert!(ask(&base, "", &client).err().unwrap().contains("isn’t paired"));
+        assert!(ask(&Url::parse("http://127.0.0.1:9/").unwrap(), "k", &client).err().unwrap().contains("isn’t paired"));
+    }
+
+    #[test]
     fn header_query_and_basic_credentials_take_their_place() {
         let secret = Secret { user: "admin".into(), key: "s3cret-key".into() };
         let mut url = Url::parse("http://sab.local:8080/api?mode=queue&apikey=forged&output=json").unwrap();
         let query = Credential::for_auth(&Auth::Query { name: "apikey".into() }, &secret).unwrap();
-        assert!(query.apply(&mut url).is_none(), "a query key isn't a header");
+        assert!(query.apply(&mut url).is_empty(), "a query key isn't a header");
         assert_eq!(url.query(), Some("mode=queue&output=json&apikey=s3cret-key"), "the package's own apikey is replaced");
         // A pinned image route keeps its command, and an escaped path stays one value the server
         // decodes back to the path (Tautulli's pms_image_proxy&img=/library/metadata/…).
@@ -2085,7 +2134,7 @@ mod tests {
         query.apply(&mut image);
         assert_eq!(image.query(), Some("cmd=pms_image_proxy&img=%2Flibrary%2Fmetadata%2F1%2Fthumb%2F2&width=300&apikey=s3cret-key"));
         let mut plain = Url::parse("http://h/").unwrap();
-        let header = |auth: Auth| Credential::for_auth(&auth, &secret).unwrap().apply(&mut plain.clone()).unwrap();
+        let header = |auth: Auth| Credential::for_auth(&auth, &secret).unwrap().apply(&mut plain.clone()).remove(0);
         assert_eq!(header(Auth::Header { name: "X-Api-Key".into(), format: None }), ("X-Api-Key".into(), "s3cret-key".into()));
         assert_eq!(header(Auth::Header { name: "Authorization".into(), format: Some("MediaBrowser Token=\"{key}\"".into()) }).1, "MediaBrowser Token=\"s3cret-key\"");
         assert_eq!(header(Auth::Basic), ("Authorization".into(), "Basic YWRtaW46czNjcmV0LWtleQ==".into()));

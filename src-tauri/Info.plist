@@ -22,6 +22,7 @@
 	<string>Connect to the dashboard servers you add in Settings, and find speakers and bridges on your network.</string>
 	<key>NSBonjourServices</key>
 	<array>
+		<string>_hue._tcp</string>
 		<string>_lutron._tcp</string>
 		<string>_sonos._tcp</string>
 	</array>

@@ -48,8 +48,8 @@ pub(crate) type Deliver = fn(usize, i64, &str, &str);
 /// What a socket needs to open.
 pub(crate) struct Setup {
     pub url: Url,
-    /// The connection's credential, when it goes in a header.
-    pub header: Option<(String, String)>,
+    /// The connection's credential, when it goes in headers.
+    pub headers: Vec<(String, String)>,
     /// The connection's saved CA certificates (PEM), trusted alongside the system's.
     pub ca: Option<String>,
     /// Masks the connection's credential in a text frame.
@@ -242,7 +242,7 @@ type Stream = tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStre
 /// Connect and return the stream and the protocol the server chose.
 async fn connect(setup: &Setup) -> Result<(Stream, String), String> {
     let mut request = setup.url.as_str().into_client_request().map_err(|_| "Invalid WebSocket address.")?;
-    if let Some((name, value)) = &setup.header {
+    for (name, value) in &setup.headers {
         let name = HeaderName::from_bytes(name.as_bytes()).map_err(|_| "Invalid credential header.")?;
         let value = HeaderValue::from_str(value).map_err(|_| "Invalid credential header.")?;
         request.headers_mut().insert(name, value);
@@ -329,7 +329,7 @@ pub(crate) mod tests {
     fn setup(url: &str) -> Setup {
         Setup {
             url: Url::parse(url).unwrap(),
-            header: None,
+            headers: Vec::new(),
             ca: None,
             scrub: Box::new(|text| text.replace(SECRET, "[credential]")),
             secrets: vec![SECRET.to_string()],
@@ -429,7 +429,7 @@ pub(crate) mod tests {
             }
         });
         let mut with_header = setup(&format!("ws://127.0.0.1:{port}/"));
-        with_header.header = Some(("X-Api-Key".into(), SECRET.into()));
+        with_header.headers = vec![("X-Api-Key".into(), SECRET.into())];
         let socket = start(with_header);
         assert_eq!(rx.recv_timeout(Duration::from_secs(5)).unwrap().as_deref(), Some(SECRET));
         wait_for(socket, "open");

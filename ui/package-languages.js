@@ -54,7 +54,7 @@ export function localizedPackage(info, language = systemLanguage()) {
     if (info.sources.types) out.sources.types = info.sources.types.map(type => texts(type, LABELS, t));
   }
   if (info.connectionForms) out.connectionForms = info.connectionForms.map(form => {
-    const next = texts(form, ['typeLabel', 'intro'], t);
+    const next = texts(form, ['typeLabel', 'intro', 'pairingPrompt'], t);
     if (form.steps) next.steps = form.steps.map(t);
     if (form.link) next.link = texts(form.link, ['label'], t);
     if (form.commands) next.commands = form.commands.map(command => texts(command, ['label', 'note'], t));

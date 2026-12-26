@@ -1,25 +1,24 @@
-//! Helpers for this fork's own widgets, inside Dashledge instead of programs of their own.
+//! The parts of Dashledge that work on the Mac for a widget: keys, focus, sensors and the
+//! mixer. A widget can't open an app or run a shortcut; one whose manifest says
+//! `"auth": {"mac": "keys"}` gets the part it names, shown on its install sheet.
 //!
-//! A widget can't open an app, run a shortcut or trust a Hue bridge's certificate, so each
-//! of these widgets came with a small server for the Mac: an address and a key to connect
-//! to. Dashledge now is that server. A connection of one of the widgets in `HELPERS` to its
-//! helper's address (`http://127.0.0.1:<port>/`) goes to a port of Dashledge's own, with a
-//! key made at launch, wherever a connection is used: `connections::resolve` and
-//! `connections::secret` ask here first. So the widgets run unchanged, in the original
-//! Dashledge with the separate helper and here without it.
+//! Each part answers HTTP on a 127.0.0.1 port of its own, with a key made at launch, and a
+//! connection of such a widget goes there whatever its address says:
+//! `connections::resolve` and `connections::secret` ask here first. So a widget reaches its
+//! own part and no other, with the same requests, images and streams as any connection, and
+//! never sees the key. A part starts with the first connection that needs it.
 //!
-//! Each helper listens on 127.0.0.1 only, on a port of its own, and answers only its own
-//! key, so a widget reaches its own helper and no other. The key never reaches a widget.
-//! They start with the first connection that needs them.
+//! Four of this fork's own widgets came with a separate helper before that. Their older
+//! versions name no part, so a connection to their helper's old port counts too (`HELPERS`).
 
 mod focus;
 mod http;
-mod hue;
 mod keys;
 mod mixer;
 mod scenes;
 
 use http::{Answer, Message};
+use crate::package_manifest::{Auth, MacPart};
 use reqwest::Url;
 use serde_json::json;
 use std::collections::HashMap;
@@ -29,9 +28,10 @@ use std::sync::{LazyLock, Mutex};
 type Refused = String;
 
 struct Helper {
-    /// The widget's ID after `plugin.local.` or `plugin.gweber.`.
+    part: MacPart,
+    /// The widget that had a separate helper: its ID after `plugin.local.` or
+    /// `plugin.gweber.`, and that helper's port.
     widget: &'static str,
-    /// The port of the separate helper, which its connections name.
     port: u16,
     run: Run,
 }
@@ -42,16 +42,25 @@ enum Run {
     Mixer,
 }
 // The same list, for the connections themselves and the install sheet, is in ui/builtin-helpers.js.
-const HELPERS: [Helper; 5] = [
-    Helper { widget: "philips-hue", port: 4722, run: Run::Here(hue::answer) },
-    Helper { widget: "tasten", port: 4721, run: Run::Here(keys::answer) },
-    Helper { widget: "tempelhof", port: 4725, run: Run::Here(focus::answer) },
-    Helper { widget: "szenen", port: 4724, run: Run::Here(scenes::answer) },
-    Helper { widget: "mischpult", port: 4723, run: Run::Mixer },
+const HELPERS: [Helper; 4] = [
+    Helper { part: MacPart::Keys, widget: "tasten", port: 4721, run: Run::Here(keys::answer) },
+    Helper { part: MacPart::Focus, widget: "tempelhof", port: 4725, run: Run::Here(focus::answer) },
+    Helper { part: MacPart::Sensors, widget: "szenen", port: 4724, run: Run::Here(scenes::answer) },
+    Helper { part: MacPart::Mixer, widget: "mischpult", port: 4723, run: Run::Mixer },
 ];
 
+/// The part a widget's manifest names.
+fn declared(kind: &str) -> Option<MacPart> {
+    match crate::package_store::lookup(kind)?.0.manifest.sources?.auth {
+        Auth::Mac(part) => Some(part),
+        _ => None,
+    }
+}
 /// The helper a connection is for, or none when it's to anything else.
-fn helper_for(kind: &str, address: &Url) -> Option<&'static Helper> {
+fn helper_for(kind: &str, address: &Url, declared: Option<MacPart>) -> Option<&'static Helper> {
+    if let Some(part) = declared {
+        return HELPERS.iter().find(|h| h.part == part);
+    }
     let widget = ["plugin.local.", "plugin.gweber."].iter().find_map(|own| kind.strip_prefix(own))?;
     let here = address.scheme() == "http" && matches!(address.host_str(), Some("127.0.0.1" | "localhost"));
     HELPERS.iter().find(|h| here && h.widget == widget && address.port() == Some(h.port))
@@ -69,7 +78,7 @@ fn served(kind: &str, address: &Url) -> Option<Served> {
     if !cfg!(target_os = "macos") {
         return None;
     }
-    let helper = helper_for(kind, address)?;
+    let helper = helper_for(kind, address, declared(kind))?;
     let mut served = SERVED.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(found) = served.get(helper.widget) {
         return Some(found.clone());
@@ -177,14 +186,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_our_widgets_helper_addresses_are_served() {
-        let find = |kind: &str, address: &str| helper_for(kind, &Url::parse(address).unwrap()).map(|h| h.widget);
-        assert_eq!(find("plugin.local.philips-hue", "http://127.0.0.1:4722/"), Some("philips-hue"));
-        assert_eq!(find("plugin.gweber.tasten", "http://localhost:4721"), Some("tasten"));
-        assert_eq!(find("plugin.local.philips-hue", "http://127.0.0.1:4721/"), None, "another widget's helper");
-        assert_eq!(find("plugin.other.philips-hue", "http://127.0.0.1:4722/"), None);
-        assert_eq!(find("plugin.local.philips-hue", "http://192.168.1.2:4722/"), None, "a helper elsewhere");
-        assert_eq!(find("plugin.local.philips-hue", "https://127.0.0.1:4722/"), None);
+    fn a_widget_gets_the_part_it_names_and_older_ones_their_helpers_port() {
+        let find = |kind: &str, address: &str, part| helper_for(kind, &Url::parse(address).unwrap(), part).map(|h| h.part);
+        assert_eq!(find("plugin.other.pad", "http://keys.mac.internal/", Some(MacPart::Keys)), Some(MacPart::Keys));
+        assert_eq!(find("plugin.local.tasten", "http://127.0.0.1:4723/", Some(MacPart::Keys)), Some(MacPart::Keys), "the part, whatever the address");
+        assert_eq!(find("plugin.gweber.tasten", "http://localhost:4721", None), Some(MacPart::Keys));
+        assert_eq!(find("plugin.local.mischpult", "http://127.0.0.1:4721/", None), None, "another widget's helper");
+        assert_eq!(find("plugin.other.tasten", "http://127.0.0.1:4721/", None), None);
+        assert_eq!(find("plugin.local.tasten", "http://192.168.1.2:4721/", None), None, "a helper elsewhere");
+        assert_eq!(find("plugin.local.tasten", "https://127.0.0.1:4721/", None), None);
     }
 
     #[test]

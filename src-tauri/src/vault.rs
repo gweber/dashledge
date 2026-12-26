@@ -48,6 +48,9 @@ pub struct Credential {
     /// username is `user` and the authentication passphrase is `key`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub snmp: Option<SnmpUsm>,
+    /// SHA-256 of the one certificate a paired device may show (`pairing.rs`), in hex.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pin: Option<String>,
     /// A music service's sign-in (`smapi.rs`), under `smapi://<service id>/<household>`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub music: Option<crate::smapi::SignIn>,
@@ -258,7 +261,7 @@ fn legacy(
     } else {
         None
     };
-    Ok(Credential { key, ca, user: None, snmp: None, music: None })
+    Ok(Credential { key, ca, user: None, snmp: None, pin: None, music: None })
 }
 
 pub fn get(kind: &str, base: &reqwest::Url) -> Result<Credential, String> {
@@ -321,6 +324,13 @@ pub fn set_ca(kind: &str, base: &reqwest::Url, ca: Option<String>) -> Result<(),
     get(kind, base)?;
     transaction(|entries| {
         apply_ca(entries.entry(id(kind, base)).or_default(), ca);
+        Ok(())
+    })
+}
+/// Save what pairing with a device gave: its key and its certificate's fingerprint.
+pub fn set_paired(kind: &str, base: &reqwest::Url, key: String, pin: String) -> Result<(), String> {
+    transaction(|entries| {
+        entries.insert(id(kind, base), Credential { key: Some(key), pin: Some(pin), ..Credential::default() });
         Ok(())
     })
 }
@@ -531,7 +541,7 @@ mod tests {
                 key: Some("fixture-private".into()),
                 ca: Some("fixture-ca".into()),
                 user: Some("fixture-user".into()),
-                snmp: None,
+                pin: None, snmp: None,
                 music: None,
             },
         );
@@ -544,7 +554,7 @@ mod tests {
     }
     #[test]
     fn a_hand_over_moves_the_whole_credential_once_and_never_overwrites_the_plugin_s_own() {
-        let full = Credential { key: Some("tok".into()), ca: Some("pem".into()), user: Some("me".into()), snmp: None, music: None };
+        let full = Credential { key: Some("tok".into()), ca: Some("pem".into()), user: Some("me".into()), snmp: None, pin: None, music: None };
         let mut entries = Entries::default();
         entries.insert("proxmox|https://pve.local:8006".into(), full.clone());
         assert!(move_entry(&mut entries, "proxmox|https://pve.local:8006", "plugin.dashledge.proxmox|https://pve.local:8006"));
@@ -567,19 +577,19 @@ mod tests {
     }
     #[test]
     fn a_new_token_keeps_the_certificate_and_only_remove_clears_it() {
-        let mut value = Credential { key: Some("old".into()), ca: Some("pem".into()), user: None, snmp: None, music: None };
+        let mut value = Credential { key: Some("old".into()), ca: Some("pem".into()), user: None, snmp: None, pin: None, music: None };
         apply_secret(&mut value, "new".into());
-        assert!(value == Credential { key: Some("new".into()), ca: Some("pem".into()), user: None, snmp: None, music: None });
+        assert!(value == Credential { key: Some("new".into()), ca: Some("pem".into()), user: None, snmp: None, pin: None, music: None });
         apply_ca(&mut value, Some("pem-2".into()));
-        assert!(value == Credential { key: Some("new".into()), ca: Some("pem-2".into()), user: None, snmp: None, music: None });
+        assert!(value == Credential { key: Some("new".into()), ca: Some("pem-2".into()), user: None, snmp: None, pin: None, music: None });
         apply_ca(&mut value, None);
-        assert!(value == Credential { key: Some("new".into()), ca: None, user: None, snmp: None, music: None });
+        assert!(value == Credential { key: Some("new".into()), ca: None, user: None, snmp: None, pin: None, music: None });
         apply_secret(&mut value, String::new());
         assert!(value == Credential::default());
     }
     #[test]
     fn a_username_is_kept_beside_the_token_and_old_vaults_still_load() {
-        let mut value = Credential { key: Some("pass".into()), ca: None, user: None, snmp: None, music: None };
+        let mut value = Credential { key: Some("pass".into()), ca: None, user: None, snmp: None, pin: None, music: None };
         apply_user(&mut value, Some("admin".into()));
         assert!(value.user.as_deref() == Some("admin") && value.key.as_deref() == Some("pass"));
         apply_secret(&mut value, "new-pass".into());
@@ -604,7 +614,7 @@ mod snmp_tests {
     #[test]
     fn snmpv3_settings_sit_beside_the_key_and_old_vaults_still_load() {
         let usm = SnmpUsm { level: "authPriv".into(), auth_protocol: "SHA-256".into(), priv_protocol: "AES-128".into(), priv_key: Some("privacy-pass".into()) };
-        let mut value = Credential { key: Some("auth-pass".into()), ca: None, user: Some("monitor".into()), snmp: None, music: None };
+        let mut value = Credential { key: Some("auth-pass".into()), ca: None, user: Some("monitor".into()), snmp: None, pin: None, music: None };
         apply_snmp(&mut value, Some(usm.clone()));
         apply_secret(&mut value, "new-auth-pass".into());
         assert!(value.snmp.as_ref() == Some(&usm) && value.user.as_deref() == Some("monitor"), "a new key keeps the SNMPv3 settings");

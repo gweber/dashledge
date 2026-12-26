@@ -332,9 +332,11 @@ pub(crate) fn service_client(kind: &str, base: &Url) -> Result<Client, String> {
     if crate::helpers::key(kind, base).is_some() {
         return Ok(http().clone());
     }
-    match crate::vault::get(kind, base)?.ca {
-        Some(pem) => ca_client(&pem),
-        None => Ok(http().clone()),
+    let saved = crate::vault::get(kind, base)?;
+    match (saved.pin, saved.ca) {
+        (Some(pin), _) => crate::pairing::client(&pin),
+        (None, Some(pem)) => ca_client(&pem),
+        (None, None) => Ok(http().clone()),
     }
 }
 
@@ -385,9 +387,9 @@ async fn get(kind: &str, source_type: Option<&str>, account: &Url, base: &Url, p
         }
         auth => crate::package_connector::Credential::for_auth(&auth, secret),
     };
-    let header = credential.as_ref().and_then(|c| c.apply(&mut url));
+    let headers = credential.as_ref().map(|c| c.apply(&mut url)).unwrap_or_default();
     let mut request = test_request(&client, url);
-    if let Some((name, value)) = header {
+    for (name, value) in headers {
         request = request.header(name, value);
     }
     let mut res = request

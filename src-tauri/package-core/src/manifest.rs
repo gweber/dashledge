@@ -568,6 +568,9 @@ impl From<Theme> for RawTheme {
 /// passphrase; the level, protocols and privacy passphrase are saved beside them).
 /// `"lutron-leap"` pairs with a Lutron bridge: Dashledge keeps the client certificate the
 /// bridge signs and opens LEAP sessions for the connector (`dashledge.leap`).
+/// `{"headers": {…}}` sends the saved username and key in up to four headers, `{"pair": {…}}`
+/// gets the key from a device whose button the user presses (`Pair`), and `{"mac": "keys"}`
+/// connects to a part of Dashledge on the Mac (`MacPart`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Auth {
     Bearer,
@@ -578,6 +581,10 @@ pub enum Auth {
     Header { name: String, format: Option<String> },
     Query { name: String },
     Login(Login),
+    /// Header names and what each carries: text with `{user}` or `{key}`.
+    Headers(std::collections::BTreeMap<String, String>),
+    Pair(Pair),
+    Mac(MacPart),
     SnmpCommunity,
     SnmpUsm,
     LutronLeap,
@@ -593,6 +600,49 @@ impl Auth {
     pub fn is_leap(&self) -> bool {
         matches!(self, Auth::LutronLeap)
     }
+}
+
+/// A device that hands out its key once the user presses its button, over HTTPS with a
+/// certificate of its own that no authority signed. Dashledge posts `body` to `path` until
+/// the reply holds a key, keeps it with the certificate it saw, and from then on sends the
+/// key only to a device that proves it holds that same certificate.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Pair {
+    /// Relative route that hands out keys, such as `api`.
+    pub path: String,
+    /// The JSON object posted to it.
+    pub body: std::collections::BTreeMap<String, serde_json::Value>,
+    /// JSON pointer to the key in the reply.
+    pub key: String,
+    /// The header that carries the key afterwards.
+    pub header: String,
+    /// What the user does at the device, such as “Press the round button on the bridge.”
+    pub prompt: String,
+    /// The Bonjour service it announces, one of `PAIRABLE`. The form then lists the devices
+    /// found and saves the chosen one by its network name, which outlives its address.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub find: Option<String>,
+}
+
+/// Bonjour services a `pair` connection may look for. Each is in the app's
+/// `NSBonjourServices`.
+pub const PAIRABLE: &[&str] = &["_hue._tcp"];
+
+/// A part of Dashledge that works on the Mac for a widget. It is one connection, made when the
+/// widget is installed, with no address or key to enter. The routes of each are in
+/// docs/widget-packages.md.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq, Hash)]
+#[serde(rename_all = "lowercase")]
+pub enum MacPart {
+    /// The keys the user lists in `~/.config/edge-tasten/tasten.json`.
+    Keys,
+    /// The user's shortcuts “Fokus an” and “Fokus aus”.
+    Focus,
+    /// Disk space, chip temperature, fan speed and the number of open apps.
+    Sensors,
+    /// The microphone, the output and each app's volume.
+    Mixer,
 }
 
 /// A sign-in form Dashledge posts with the saved username and key. The session it
@@ -682,12 +732,30 @@ struct LoginAuth {
     login: Login,
 }
 #[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct HeadersAuth {
+    headers: std::collections::BTreeMap<String, String>,
+}
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct PairAuth {
+    pair: Pair,
+}
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct MacAuth {
+    mac: MacPart,
+}
+#[derive(Deserialize, Serialize)]
 #[serde(untagged)]
 enum AuthForm {
     Named(String),
     Header(HeaderAuth),
     Query(QueryAuth),
     Login(LoginAuth),
+    Headers(HeadersAuth),
+    Pair(PairAuth),
+    Mac(MacAuth),
 }
 
 impl Serialize for Auth {
@@ -704,6 +772,9 @@ impl Serialize for Auth {
             Auth::Header { name, format } => AuthForm::Header(HeaderAuth { header: name.clone(), format: format.clone() }),
             Auth::Query { name } => AuthForm::Query(QueryAuth { query: name.clone() }),
             Auth::Login(login) => AuthForm::Login(LoginAuth { login: login.clone() }),
+            Auth::Headers(headers) => AuthForm::Headers(HeadersAuth { headers: headers.clone() }),
+            Auth::Pair(pair) => AuthForm::Pair(PairAuth { pair: pair.clone() }),
+            Auth::Mac(mac) => AuthForm::Mac(MacAuth { mac: *mac }),
             Auth::LutronLeap => named("lutron-leap"),
         }
         .serialize(serializer)
@@ -714,7 +785,7 @@ impl<'de> Deserialize<'de> for Auth {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         use serde::de::Error;
         let form = AuthForm::deserialize(deserializer)
-            .map_err(|_| D::Error::custom("auth must be bearer, emby-token, pve-token, basic, none, snmp-community, snmp-usm, lutron-leap, {\"header\": …}, {\"query\": …} or {\"login\": …}"))?;
+            .map_err(|_| D::Error::custom("auth must be bearer, emby-token, pve-token, basic, none, snmp-community, snmp-usm, lutron-leap, {\"header\": …}, {\"query\": …}, {\"headers\": …}, {\"login\": …}, {\"pair\": …} or {\"mac\": …}"))?;
         Ok(match form {
             AuthForm::Named(name) => match name.as_str() {
                 "bearer" => Auth::Bearer,
@@ -730,6 +801,9 @@ impl<'de> Deserialize<'de> for Auth {
             AuthForm::Header(h) => Auth::Header { name: h.header, format: h.format },
             AuthForm::Query(q) => Auth::Query { name: q.query },
             AuthForm::Login(l) => Auth::Login(l.login),
+            AuthForm::Headers(h) => Auth::Headers(h.headers),
+            AuthForm::Pair(p) => Auth::Pair(p.pair),
+            AuthForm::Mac(m) => Auth::Mac(m.mac),
         })
     }
 }
@@ -932,6 +1006,38 @@ fn check_auth(auth: &Auth) -> Result<(), String> {
                 if format.matches("{key}").count() != 1 || format.matches("{user}").count() > 1 {
                     return fail("An auth header format holds {key} once and {user} at most once.");
                 }
+            }
+        }
+        Auth::Headers(headers) => {
+            if headers.is_empty() || headers.len() > 4 {
+                return fail("auth.headers names 1–4 headers.");
+            }
+            for (name, value) in headers {
+                credential_header_name(name)?;
+                text(value, "Auth header value", 120)?;
+                if value.matches("{key}").count() + value.matches("{user}").count() != 1 {
+                    return fail("Each header in auth.headers carries {user} or {key}, once.");
+                }
+            }
+            if headers.keys().enumerate().any(|(i, a)| headers.keys().skip(i + 1).any(|b| a.eq_ignore_ascii_case(b))) {
+                return fail("auth.headers names a header twice.");
+            }
+            if !headers.values().any(|v| v.contains("{key}")) {
+                return fail("auth.headers must send the saved key as {key}.");
+            }
+        }
+        Auth::Pair(pair) => {
+            route(&pair.path, "Pairing route", false, false)?;
+            credential_header_name(&pair.header)?;
+            text(&pair.prompt, "Pairing prompt", 200)?;
+            if !pair.key.starts_with('/') || pair.key.len() > 100 {
+                return fail("auth.pair.key is a JSON pointer such as /0/success/username.");
+            }
+            if serde_json::to_string(&pair.body).map_or(true, |b| b.len() > 1000) {
+                return fail("A pairing body is up to 1000 characters.");
+            }
+            if let Some(find) = pair.find.as_ref().filter(|f| !PAIRABLE.contains(&f.as_str())) {
+                return fail(format!("auth.pair.find “{find}” must be one of: {}.", PAIRABLE.join(", ")));
             }
         }
         Auth::Query { name } => {
@@ -2484,6 +2590,28 @@ mod tests {
         ] {
             assert!(auth(bad.clone()).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn several_headers_a_pairing_and_a_part_of_the_mac_are_checked() {
+        let auth = |value: Value| validate(&with(installed(), "/sources/auth", value), Origin::Installed).map(|m| m.sources.unwrap());
+        let pair = json!({"pair": {"path": "api", "body": {"devicetype": "x", "generateclientkey": true}, "key": "/0/success/username", "header": "hue-application-key", "prompt": "Press it.", "find": "_hue._tcp"}});
+        let two = json!({"headers": {"X-Key-Id": "{user}", "X-Secret": "Key {key}"}});
+        for (good, pairing, asks) in [(pair.clone(), Some("button"), (false, false)), (two.clone(), None, (true, true)), (json!({"mac": "keys"}), None, (false, false))] {
+            let sources = auth(good.clone()).unwrap();
+            assert_eq!(serde_json::to_value(&sources.auth).unwrap(), good);
+            let form = sources.form(None);
+            assert_eq!((form.pairing.as_deref(), (form.username.is_some(), form.credential.is_some())), (pairing, asks), "{good}");
+        }
+        for (at, bad) in [("path", json!("/api")), ("path", json!("https://x/")), ("header", json!("Cookie")), ("key", json!("username")), ("find", json!("_ssh._tcp")), ("prompt", json!("")), ("extra", json!(1))] {
+            let mut p = pair.clone();
+            p["pair"][at] = bad.clone();
+            assert!(auth(p).is_err(), "{at}: {bad}");
+        }
+        for bad in [json!({}), json!({"X-A": "{user}"}), json!({"X-A": "{key}{user}"}), json!({"X-A": "fixed", "X-B": "{key}"}), json!({"Host": "{key}"}), json!({"X-A": "{key}", "x-a": "{user}"})] {
+            assert!(auth(json!({"headers": bad.clone()})).is_err(), "{bad}");
+        }
+        assert!(auth(json!({"mac": "files"})).is_err());
     }
 
     #[test]

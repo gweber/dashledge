@@ -1,6 +1,6 @@
 [package]
 name = "edge-starter"
-version = "0.46.0-campo.3"
+version = "0.46.0-campo.4"
 description = "Dashledge touch dashboard for the CORSAIR XENEON EDGE on macOS"
 edition = "2021"
 license = "MIT"
@@ -133,7 +133,8 @@ strip = true
 [dependencies.reqwest]
 version = "0.12"
 default-features = false
-features = ["native-tls", "json"]
+# rustls only for `pairing.rs`, which checks a device's own certificate; all else is native.
+features = ["native-tls", "json", "rustls-tls-manual-roots-no-provider"]
 
 
 [build-dependencies.cc]

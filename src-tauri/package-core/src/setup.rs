@@ -169,13 +169,14 @@ impl<'de> Deserialize<'de> for NameField {
 impl Auth {
     /// Whether requests carry the saved credential.
     pub fn uses_key(&self) -> bool {
-        !matches!(self, Auth::None | Auth::LutronLeap)
+        !matches!(self, Auth::None | Auth::LutronLeap | Auth::Pair(_) | Auth::Mac(_))
     }
     /// Whether requests carry the saved username too.
     pub fn uses_username(&self) -> bool {
         match self {
             Auth::Basic | Auth::SnmpUsm => true,
             Auth::Header { format, .. } => format.as_deref().is_some_and(|f| f.contains("{user}")),
+            Auth::Headers(headers) => headers.values().any(|v| v.contains("{user}")),
             Auth::Login(login) => login.fields.values().any(|v| v.contains("{user}")),
             _ => false,
         }
@@ -220,9 +221,15 @@ pub struct Form {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub snmp: Option<SnmpForm>,
     /// How the connection gets its credential instead of a typed key: `"lutron-leap"`
-    /// shows **Pair with bridge**.
+    /// shows **Pair with bridge**, `"button"` a device's own pairing (`Auth::Pair`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pairing: Option<String>,
+    /// What the user does at that device while Dashledge asks it for a key.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pairing_prompt: Option<String>,
+    /// Dashledge can look for that device on the network.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub pairing_finds: bool,
     /// A code that fills the address, the credential and the CA certificate at once:
     /// `"dashledge-helper"` for Dashledge Host Helper's `dlh1.` codes.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -329,6 +336,10 @@ impl Sources {
             address.label.get_or_insert_with(|| "Bridge address".into());
             address.placeholder.get_or_insert_with(|| "192.168.1.20".into());
         }
+        if let Auth::Pair(_) = auth {
+            address.label.get_or_insert_with(|| "Device address".into());
+            address.placeholder.get_or_insert_with(|| "192.168.1.20".into());
+        }
         if auth.is_snmp() {
             address.label.get_or_insert_with(|| "Device address".into());
             address.placeholder.get_or_insert_with(|| "switch.local or 192.168.1.2:161".into());
@@ -376,7 +387,13 @@ impl Sources {
             username,
             credential,
             snmp,
-            pairing: auth.is_leap().then(|| "lutron-leap".into()),
+            pairing: match auth {
+                Auth::LutronLeap => Some("lutron-leap".into()),
+                Auth::Pair(_) => Some("button".into()),
+                _ => None,
+            },
+            pairing_prompt: if let Auth::Pair(pair) = &auth { Some(pair.prompt.clone()) } else { None },
+            pairing_finds: matches!(&auth, Auth::Pair(pair) if pair.find.is_some()),
             pairing_code: if auth == Auth::Bearer {
                 top.as_ref().and_then(|t| t.setup.and_then(|s| s.pairing_code)).or_else(|| base.setup.and_then(|s| s.pairing_code))
             } else {

@@ -92,15 +92,16 @@ export function permissionSummary(manifest, previous = null) {
   const addedOf = kind => added ? added.filter(grant => grant.kind === kind).map(grant => grant.value) : [];
   const push = (line, isNew) => lines.push((isNew ? 'New: ' : '') + line);
   const sources = manifest.sources;
-  const helper = sources?.max && helperFor(manifest.id);
-  if (helper) push(helper.does + '. The helper for this is part of Dashledge.', addedOf('connections').length);
+  const helper = helperFor(manifest), pair = sources?.auth?.pair;
+  if (helper) push(helper.does + '. Dashledge does this for the widget.', addedOf('connections').length || addedOf('auth').length);
   else if (sources?.max) push(sources.max === 1 ? 'Uses one connection you choose.' : 'Uses up to ' + sources.max + ' connections you choose.', addedOf('connections').length);
   if (sources?.types?.length) {
     const names = sources.types.map(type => type.label);
     push('Connects to ' + (names.length > 1 ? names.slice(0, -1).join(', ') + ' or ' + names.at(-1) : names[0]) + '.', addedOf('connectionType').length);
   }
   if (sources?.auth === 'lutron-leap') push('Pairs with a Lutron bridge on your network. Dashledge keeps the certificate the bridge signs; the widget never sees it.', addedOf('auth').length);
-  else if (addedOf('auth').length) push('Changes how it sends your saved key or sign-in to that connection.', true);
+  else if (pair) push('Pairs with a device on your network when you press its button. Dashledge keeps the key and accepts only that device’s certificate; the widget never sees them.', addedOf('auth').length);
+  else if (addedOf('auth').length && !helper) push('Changes how it sends your saved key or sign-in to that connection.', true);
   if (manifest.data?.length) push('Reads ' + manifest.data.length + (manifest.data.length === 1 ? ' route' : ' routes') + ' from that connection.', addedOf('data').length);
   if (manifest.actions?.length) push('Can send ' + manifest.actions.length + (manifest.actions.length === 1 ? ' action' : ' actions') + ' to that connection when you tap.', addedOf('action').length);
   if (manifest.connector) {
@@ -155,7 +156,7 @@ export function grantSummary(grants = []) {
   const unquote = value => value.replace(/^"|"$/g, '');
   const max = Math.max(0, ...of('connections').map(Number).filter(Number.isFinite));
   const manifest = {
-    sources: max ? {max, types: of('connectionType').map(id => ({id, label: id}))} : undefined,
+    sources: max ? {max, auth: of('auth').map(auth => { try { return JSON.parse(auth) } catch { return auth } })[0], types: of('connectionType').map(id => ({id, label: id}))} : undefined,
     data: of('data'), actions: of('action'),
     connector: of('connector').length ? {hosts: of('host')} : undefined,
     collector: of('collector').length > 0,

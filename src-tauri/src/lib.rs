@@ -65,6 +65,7 @@ mod vault;
 mod native_stubs;
 mod websocket;
 mod sessions;
+mod pairing;
 mod snmp;
 mod smapi;
 mod spaces;
@@ -654,7 +655,8 @@ pub fn run() {
             connections::set_secret, connections::set_certificate, connections::certificate_info, connections::set_snmp_usm, connections::snmp_usm_info,
             connections::source_read,
             handoff::handoff_credential,
-            leap::pairing::leap_pair, leap::pairing::leap_pair_cancel, leap::pairing::leap_paired, leap::discover::leap_discover, bonjour::discovered_devices,
+            leap::pairing::leap_pair, leap::pairing::leap_pair_cancel, leap::pairing::leap_paired, leap::discover::leap_discover,
+            pairing::device_pair, pairing::device_pair_cancel, pairing::device_paired, pairing::device_find, bonjour::discovered_devices,
             connections::widget_source_read,
             open_settings,
             display_info,

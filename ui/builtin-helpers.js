@@ -1,15 +1,20 @@
-// Our widgets whose helper is part of Dashledge on the Mac. The same list, with what each
-// helper does, is in src-tauri/src/helpers/mod.rs, which answers at these addresses.
+// The parts of Dashledge that work on the Mac for a widget. A widget names one in its
+// manifest (`"auth": {"mac": "keys"}`); older versions of our own widgets are known by ID
+// and their separate helper's port. The same list is in src-tauri/src/helpers/mod.rs.
 import {onMac} from './platform.js';
 
-const helpers={
-  'philips-hue':{port:4722,does:'Switches the rooms and scenes of the Philips Hue bridge on your network'},
-  tasten:{port:4721,does:'Opens the apps, links and files and runs the shortcuts and commands you list in ~/.config/edge-tasten/tasten.json'},
-  tempelhof:{port:4725,does:'Runs your shortcuts “Fokus an” and “Fokus aus” around a session, if you made them'},
-  szenen:{port:4724,does:'Reads this Mac’s disk space, chip temperature, fan speed and number of open apps'},
-  mischpult:{port:4723,does:'Sets the microphone, the output and each app’s volume on this Mac and shows their levels'},
+const parts={
+  keys:{widget:'tasten',port:4721,does:'Opens the apps, links and files and runs the shortcuts and commands you list in ~/.config/edge-tasten/tasten.json'},
+  focus:{widget:'tempelhof',port:4725,does:'Runs your shortcuts “Fokus an” and “Fokus aus” around a session, if you made them'},
+  sensors:{widget:'szenen',port:4724,does:'Reads this Mac’s disk space, chip temperature, fan speed and number of open apps'},
+  mixer:{widget:'mischpult',port:4723,does:'Sets the microphone, the output and each app’s volume on this Mac and shows their levels'},
 };
-export function helperFor(id,mac=onMac){
-  const name=mac?/^plugin\.(?:local|gweber)\.(.+)$/.exec(id||'')?.[1]:'';
-  return name&&Object.hasOwn(helpers,name)?{...helpers[name],id:'helper-'+name,address:`http://127.0.0.1:${helpers[name].port}/`}:null;
+// The part a widget gets: its connection's ID and address, and what the part does. The
+// address is only a name: Rust answers for the part wherever the connection points.
+export function helperFor(info,mac=onMac){
+  if(!mac||!info?.sources?.max)return null;
+  const named=info.sources.auth?.mac;
+  if(named)return Object.hasOwn(parts,named)?{does:parts[named].does,id:'mac-'+named+'-'+info.id,address:`http://${named}.mac.internal/`}:null;
+  const own=/^plugin\.(?:local|gweber)\.(.+)$/.exec(info.id||'')?.[1],part=own&&Object.values(parts).find(p=>p.widget===own);
+  return part?{does:part.does,id:'helper-'+own,address:`http://127.0.0.1:${part.port}/`}:null;
 }

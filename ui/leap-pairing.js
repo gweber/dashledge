@@ -38,3 +38,12 @@ export const pairingText = {
   already: 'Already paired with this bridge. Connect to use it, or pair again.',
   looking: 'Looking for bridges on this network…',
 };
+
+// What the connection form needs to pair with a bridge; ui/device-pairing.js has the same
+// for other devices.
+export const leapPairing = {
+  scheme: /^leap:/i, address: leapAddress, shown: leapShown, label: bridgeLabel, found: findText,
+  buttons: {pair: 'Pair with bridge', find: 'Find bridge'},
+  text: {...pairingText, waiting: () => pairingText.waiting, paired: result => pairingText.paired(result?.leapVersion), first: 'Pair with the bridge first.'},
+  calls: {pair: 'leap_pair', cancel: 'leap_pair_cancel', paired: 'leap_paired', find: 'leap_discover'},
+};

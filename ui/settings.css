@@ -435,6 +435,11 @@
 /* What it can do: the list starts under its heading like any panel's content. */
 #editor>.panel>.package-permissions {margin:0;padding-left:1.2em;line-height:1.55}
 
+.package-batch,.package-batch-failed {margin:0;padding:0;list-style:none}
+.package-batch>li {padding:var(--space-m) 0;border-top:1px solid var(--border)}.package-batch>li:first-child {border-top:0;padding-top:0}
+.package-batch-name {display:flex;align-items:center;gap:10px}.package-batch-name strong {flex:1}.package-batch-name input {width:auto;margin:0}
+.package-batch .package-permissions {margin:6px 0 0;padding-left:44px;line-height:1.5}
+
 .widget-needs {display:flex;align-items:center;gap:12px;margin:0 0 var(--space-l);padding:var(--space-m) var(--space-l);border:1px solid var(--border);border-radius:11px;background:#252421}
 .widget-needs p {flex:1;margin:0}
 .widget-needs.warning {border-color:#5a4f2c;background:#2a2716}.widget-needs.danger {border-color:#5a3532;background:#2b1c1b}.widget-needs.accent {border-color:#4a473f}

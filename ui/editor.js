@@ -43,6 +43,7 @@ import {pageWallpaper,wallpaperUrl,tileAlpha,TILE_STYLES,DEFAULT_DIM,DEFAULT_TIL
 import {addBundledDmdPage,ensure,state,current,activate,save,invoke,el,button,field,select} from './common.js';
 import {loadPackages,packageInfo,installedPackages,languagesOf} from './packages.js';
 import {localizedPackage} from './package-languages.js';
+import {batchLabel,installBatch,planBatch} from './package-batch.js';
 import {handoffTitle,waitingHandoff,finishHandoffs,forgetHandoffs} from './upgrade-handoff.js';
 await loadPackages();
 let config=ensure();
@@ -1627,11 +1628,67 @@ function continueSetup(kind,steps){
   if(state.key==='place')return placeDialog(kind,{step:setupSteps('Place',steps)});
   if(state.key==='ready')notice(title+' is set up.');
 }
+function recordInstalled(info){
+  info=localizedPackage(info);
+  installedPackages.set(info.id,info);
+  if(!change(()=>recordPackage(config,info),false))throw Error('Could not save this package.');
+  syncSourceTables();
+  return info;
+}
+const MAX_PACKAGE=8388608,MAX_LEGACY=65536;
+const usesBuiltinId=info=>info.origin==='bundled'||Object.hasOwn(titles,info.id);
+// Several package ZIPs at once: one sheet lists them all with what each may do, and installs
+// the ticked ones. Updates keep their sections. New widgets wait in Widgets to be set up.
+async function installMany(files){
+  const checked=[];
+  for(const file of files){
+    try{
+      if(!file.name.toLowerCase().endsWith('.zip'))throw Error('Install this one by itself.');
+      if(file.size>MAX_PACKAGE)throw Error('Package exceeds 8 MiB');
+      const bytes=new Uint8Array(await file.arrayBuffer()),info=await invoke('inspect_widget_package',bytes);
+      if(info.apiVersion!==2)throw Error('Install this one by itself.');
+      if(usesBuiltinId(info))throw Error('A built-in widget already uses this ID.');
+      checked.push({file:file.name,info:localizedPackage(info),bytes});
+    }catch(e){checked.push({file:file.name,error:e.message||String(e)})}
+  }
+  const {packages,skipped,failed}=planBatch(checked,id=>{const old=config.plugins.find(p=>p.id===id);return old?installedPackages.get(id)?.version||old.version||null:undefined});
+  const list=el('ul','package-batch'),lines=new Map();
+  for(const entry of packages){
+    const item=el('li'),box=input('','checkbox'),label=el('label','package-batch-name'),status=el('small','sub',batchLabel(entry));
+    box.checked=entry.selected;box.onchange=()=>{entry.selected=box.checked;count()};
+    label.append(box,el('strong','',entry.info.title),status);
+    const can=el('ul','package-permissions');
+    for(const line of permissionSummary(entry.info,config.plugins.find(p=>p.id===entry.info.id)))can.append(el('li','',line));
+    item.append(label,can);list.append(item);lines.set(entry,{box,status});
+  }
+  const fields=[list];
+  if(failed.length){
+    const bad=el('ul','package-batch-failed');for(const {file,error} of failed)bad.append(el('li','',file+': '+error));
+    fields.push(el('h3','','Can’t be installed'),bad);
+  }
+  if(skipped.length)fields.push(el('p','sub',skipped.length===1?'1 older file of the same widget is left out.':skipped.length+' older files of the same widgets are left out.'));
+  const dialog=formDialog('Install widgets',fields,async()=>{
+    if(!packages.some(p=>p.selected&&!p.done))throw Error('Choose a widget to install.');
+    const result=await installBatch(packages,async({bytes})=>recordInstalled(await invoke('install_widget_package',bytes)),(entry,error)=>{
+      const {box,status}=lines.get(entry);
+      status.textContent=error?'Not installed: '+error:'Installed · '+(entry.info.version||'');
+      if(!error)box.disabled=true;
+    });
+    loadMarketIds();
+    if(result.done.length)await completeHandoffs();
+    count();
+    if(result.failed.length)throw Error(result.failed.length===1?'1 widget wasn’t installed.':result.failed.length+' widgets weren’t installed.');
+    notice(result.done.length===1?result.done[0].info.title+' installed.':result.done.length+' widgets installed.');
+  },'Install');
+  const submit=dialog.querySelector('button.primary');
+  function count(){const n=packages.filter(p=>p.selected&&!p.done).length;submit.textContent=n?'Install '+n+(n===1?' widget':' widgets'):'Install'}
+  count();
+}
 function installSheet(info,install,after){
   info=localizedPackage(info);
   const old=config.plugins.find(p=>p.id===info.id);
   const steps=old?null:SETUP.filter(step=>step!=='Connect'||(info.sources?.min||0)>0);
-  if(info.origin==='bundled'||Object.hasOwn(titles,info.id))throw Error('A built-in widget already uses this ID.');
+  if(usesBuiltinId(info))throw Error('A built-in widget already uses this ID.');
   const permissions=el('ul','package-permissions');
   for(const line of permissionSummary(info,old))permissions.append(el('li','',line));
   const fields=[...(steps?[setupSteps('Review access',steps)]:[]),el('p','',info.description||'')];
@@ -1640,11 +1697,8 @@ function installSheet(info,install,after){
   fields.push(el('h3','','This widget'));
   fields.push(permissions);
   formDialog((old?'Update ':'Install ')+info.title,fields,async()=>{
-    const installedInfo=localizedPackage(await install());
-    installedPackages.set(installedInfo.id,installedInfo);
-    const saved=change(()=>recordPackage(config,installedInfo),false);
-    if(!saved)throw Error('Could not save this package.');
-    syncSourceTables();loadMarketIds();
+    const installedInfo=recordInstalled(await install());
+    loadMarketIds();
     await completeHandoffs();
     try{await after?.()}catch{}
     if(steps)setTimeout(()=>continueSetup(installedInfo.id,steps));
@@ -1698,12 +1752,13 @@ function studioCard(kind){
 // Author tools: the example package, an unpacked folder that reloads as it changes, and a
 // package file. Studio shows them; Widgets keeps what's installed.
 function authorTools(){
-  const upload=input('','file');upload.accept='.zip,.json';upload.hidden=true;
+  const upload=input('','file');upload.accept='.zip,.json';upload.multiple=true;upload.hidden=true;
   upload.onchange=async()=>{
     try{
+      if(upload.files.length>1)return await installMany([...upload.files]);
       const f=upload.files[0];if(!f)return;
       const legacy=f.name.toLowerCase().endsWith('.json');
-      if(f.size>(legacy?65536:8388608))throw Error('Package exceeds '+(legacy?'64 KiB':'8 MiB'));
+      if(f.size>(legacy?MAX_LEGACY:MAX_PACKAGE))throw Error('Package exceeds '+(legacy?'64 KiB':'8 MiB'));
       const bytes=legacy?null:new Uint8Array(await f.arrayBuffer());
       const manifest=legacy?JSON.parse(await f.text()):await invoke('inspect_widget_package',bytes);
       if(manifest.apiVersion===2)return installV2(manifest,bytes);
@@ -1736,7 +1791,7 @@ function authorTools(){
       syncSourceTables();notice(info.title+' loaded from its folder. Edits reload it.');
     }catch(e){notice(e.message||String(e))}finally{unpacked.disabled=false}
   });
-  return {upload,sample,unpacked,install:decorated('Install package…',()=>upload.click(),'plus','primary')};
+  return {upload,sample,unpacked,install:decorated('Install packages…',()=>upload.click(),'plus','primary')};
 }
 function plugins(){
   main.append(widgetsHeading('Widget Studio',row(button('Build a widget',()=>go('Studio'),'quiet'))));

@@ -424,7 +424,7 @@ cd my-widget && zip -r ../my-widget.zip . -x '.*' '*/.*'
 
 Packages are limited to 8 MiB, 4 MiB per file and 256 files. Allowed files are HTML, JS, CSS, JSON, images, fonts, text, license and TypeScript sources. Links and hidden files are refused, and so are two names that differ only in capitals (`App.js` and `app.js`), since a Mac's disk would keep only one. A file or folder name uses letters, digits, `-`, `_` and `.`, doesn't end in `.`, and isn't a name Windows reserves for a device, such as `nul.js`, `aux.css` or `com1.png`.
 
-**Install.** Choose **Studio → Install package…** and pick the ZIP. The install sheet lists where the data comes from, the hosts, and every capability.
+**Install.** Choose **Studio → Install packages…** and pick the ZIP, or several at once. The install sheet lists where the data comes from, the hosts, and every capability.
 
 **Update.** Keep the same `id` and raise `version`. Installing over the old version keeps every placement. The sheet marks everything the new version may do that the old one couldn't, such as a new host, image route, stream, command, connection type, sign-in form or capability.
 

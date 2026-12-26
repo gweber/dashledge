@@ -1,6 +1,6 @@
 # Build a Dashledge widget package
 
-This ZIP is a working package: a weather widget that shows current conditions and today's temperatures from Open-Meteo. Install it as it is from **Studio → Install package…** (in Settings, Studio is in the version menu at the top right, or choose **Widgets → Build a widget**), then add **Weather (example)** to a page. Edit the files to make your own widget.
+This ZIP is a working package: a weather widget that shows current conditions and today's temperatures from Open-Meteo. Install it as it is from **Studio → Install packages…** (in Settings, Studio is in the version menu at the top right, or choose **Widgets → Build a widget**), then add **Weather (example)** to a page. Edit the files to make your own widget.
 
 This file is the reference for the manifest and the APIs. For a step-by-step walkthrough, see "Build widgets for Dashledge" in the `widgets` folder of the Dashledge repository on GitHub, or on dashledge.com/docs.
 

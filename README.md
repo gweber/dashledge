@@ -345,11 +345,11 @@ Click the menu-bar icon to open Settings. Four tabs run across the top, with **O
 | **This Mac → Voice** | Mac only. Spoken reminders and widget speech with Kokoro, a natural voice that runs entirely on this Mac. Download the voices, pick one, set the volume and quiet hours. Nothing is spoken until you install the voices, and nothing said is sent anywhere. |
 | **Overview** | Anything that needs you, each with the button that fixes it. The button shows a count when something does. |
 | **Dashledge menu → Updates & about** | Automatic updates, **Check for updates** with a progress bar, **Open at Login** (**Start with Windows**, **Start at Login** on Linux), version and project links. The tray menu has the same switch. |
-| **Dashledge menu → Studio** | Tools for widget authors: the example package, **Load unpacked package** and **Install package…**. |
+| **Dashledge menu → Studio** | Tools for widget authors: the example package, **Load unpacked package** and **Install packages…**. |
 
 ## Add your own widget
 
-Widgets are plugins: a folder with a manifest, an HTML view and, if needed, a small JavaScript connector. You give a plugin a server’s address and its API key or sign-in. **[Build widgets for Dashledge](widgets/README.md)** walks through writing, testing and sharing one, and [`widgets/example/`](widgets/example/README.md) holds the full reference. **Settings → Dashledge menu → Studio → Download example** gives you the same working package as a ZIP. Edit it and use **Install package…** to add it. Keep its package ID to update an existing widget; its placements stay.
+Widgets are plugins: a folder with a manifest, an HTML view and, if needed, a small JavaScript connector. You give a plugin a server’s address and its API key or sign-in. **[Build widgets for Dashledge](widgets/README.md)** walks through writing, testing and sharing one, and [`widgets/example/`](widgets/example/README.md) holds the full reference. **Settings → Dashledge menu → Studio → Download example** gives you the same working package as a ZIP. Edit it and use **Install packages…** to add it. Keep its package ID to update an existing widget; its placements stay.
 
 Every widget view runs in a sandbox. It can’t reach the network, your files, your credentials or other widgets. A package gets its data in one of two ways, and the install sheet says which before you confirm:
 
@@ -384,7 +384,7 @@ Packages can also ask for Dashledge capabilities, listed at install:
 | **Unverified** | Installed from a file |
 | **Unpacked** | Loaded from a folder in Studio while you develop it |
 
-For widget authors, **Studio** in the **Dashledge** menu has the example package, **Load unpacked package**, which runs a package straight from its folder and reloads it when files change, and **Install package…** for a ZIP. A connector widget’s page in **Widgets** shows its recent console output. `dashledge.d.ts` in the example declares the view and connector APIs for TypeScript. The architecture and security rules behind packages are in [`docs/widget-packages.md`](docs/widget-packages.md).
+For widget authors, **Studio** in the **Dashledge** menu has the example package, **Load unpacked package**, which runs a package straight from its folder and reloads it when files change, and **Install packages…** for one or more ZIPs. A connector widget’s page in **Widgets** shows its recent console output. `dashledge.d.ts` in the example declares the view and connector APIs for TypeScript. The architecture and security rules behind packages are in [`docs/widget-packages.md`](docs/widget-packages.md).
 
 ## Updates
 

@@ -7,7 +7,7 @@ export const slot=(kind='empty')=>({id:id(),kind,source:'',volume:''});
 export function makePage(name,preset,kinds=[]){return {id:id(),name,preset,slots:Array.from({length:count(preset)},(_,i)=>slot(kinds[i]))}}
 export const count=p=>presets[p].reduce((x,y)=>x+y,0);
 // A fresh layout. Off the Mac it leaves out the widgets that need the Mac itself.
-export function initial(){return {version:1,pages:[makePage('System','Five',['cpu',onMac?'gpu':'volumes','memory','disk','network']),makePage('Studio','Featured',['comfy','empty',onMac?'spotify':'world']),makePage('Everyday','Four',['clock','focus','notes','machine'])],sources:[],plugins:[]}}
+export function initial(){return {version:1,pages:[makePage('System','Five',['cpu',onMac?'gpu':'volumes','memory','disk','network']),makePage('Studio','Featured',[onMac?'spotify':'world','empty','empty']),makePage('Everyday','Four',['clock','focus','notes','machine'])],sources:[],plugins:[]}}
 // Bundled package widgets, filled from their manifests by ui/packages.js.
 export const originalKinds = [];
 // Bundled widgets whose manifest says `page: false`: a fresh layout gets no page for them.

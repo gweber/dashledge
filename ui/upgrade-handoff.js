@@ -11,7 +11,7 @@
 // text says what, and shows wherever the hand-off waits for its plugin. Keep the pairs in
 // step with HANDOFFS in handoff.rs; tests/upgrade-handoff.test.mjs checks they agree.
 export const handoffs = {
-  proxmox: {id: 'plugin.dashledge.proxmox', title: 'Proxmox', carry: carryGpuGuests},
+  proxmox: {id: 'plugin.dashledge.proxmox', title: 'Proxmox', carry: dropGpuGuests},
   unraid: {id: 'plugin.dashledge.unraid', title: 'Unraid'},
   // The plugin keeps the bundled widget's settings (location, units, show) by the same IDs
   // and values, so placements need no carry.
@@ -19,48 +19,12 @@ export const handoffs = {
   emby: {id: 'plugin.dashledge.emby', title: 'Emby'},
   // oMLX kept nothing the plugin can't read: its connections are the plugin's oMLX servers.
   omlx: {id: 'plugin.dashledge.omlx', title: 'oMLX'},
-  comfy: {id: 'plugin.dashledge.comfyui', title: 'ComfyUI', carry: carryComfyGpu},
 };
 
-// The bundled Proxmox widget kept SSH destinations for its GPU guests, and the bundled
-// ComfyUI read GPU load from the guest on its worker's host. The plugin reads no GPU, so
-// each such guest becomes that ComfyUI connection's own GPU load over SSH, unless it
-// already has one. The mappings then go: nothing else reads them.
-export function carryGpuGuests(config) {
-  const sources = config.sources || [];
-  const guests = sources.filter(s => s?.kind === 'proxmox').flatMap(s => Object.values(s.gpuGuests || {}));
-  const targetOf = guest => typeof guest === 'string' ? guest : guest?.target;
-  for (const source of sources) {
-    if (source?.kind !== 'comfy' || source.gpuSsh?.target) continue;
-    let host;
-    try { host = new URL(source.address).hostname.toLowerCase(); } catch { continue; }
-    const guest = guests.find(g => typeof targetOf(g) === 'string' && targetOf(g).split('@').pop().toLowerCase() === host);
-    if (!guest) continue;
-    source.gpuSsh = guest.identityFile ? {target: guest.target, identityFile: guest.identityFile} : {target: targetOf(guest)};
-  }
-  for (const source of sources) if (source?.kind === 'proxmox') delete source.gpuGuests;
-}
-
-// The bundled ComfyUI read GPU load over SSH (`gpuSsh` on its connection, or a Proxmox GPU
-// guest on its worker's host). The plugin reads it from Dashledge Host Helper, paired as a
-// connection of its own with a token Dashledge can't make up, so SSH doesn't carry over:
-// each setting goes, and the note names the machines to pair a helper on. Proxmox's guests
-// are folded in first, so the order the two hand-offs run in doesn't matter. The saved
-// connections become the plugin's `comfyui` type, the one they always were.
-export function carryComfyGpu(config) {
-  carryGpuGuests(config);
-  const hosts = [];
-  for (const source of config.sources || []) {
-    if (source?.kind !== 'comfy') continue;
-    source.type ??= 'comfyui';
-    const target = source.gpuSsh?.target;
-    delete source.gpuSsh;
-    const host = typeof target === 'string' ? target.split('@').pop().toLowerCase() : '';
-    if (host && !hosts.includes(host)) hosts.push(host);
-  }
-  if (!hosts.length) return undefined;
-  const list = hosts.length === 1 ? hosts[0] : hosts.slice(0, -1).join(', ') + ' and ' + hosts.at(-1);
-  return 'GPU load over SSH doesn’t move to the plugin. Pair Dashledge Host Helper on ' + list + ' for GPU load.';
+// The bundled Proxmox widget kept SSH destinations for its GPU guests. The plugin reads no
+// GPU, so the mappings go.
+export function dropGpuGuests(config) {
+  for (const source of config.sources || []) if (source?.kind === 'proxmox') delete source.gpuGuests;
 }
 
 // Move a retired widget's placements, connections and defaults to its plugin. Runs on

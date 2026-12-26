@@ -27,9 +27,9 @@ export const usesThisMac = commands => (commands || []).some(c => String(c.text)
 // Who wrote the commands, by the package's trust tier (`widgetTrust` in widget-state.js):
 // a package's text never passes for Dashledge's own.
 export function sourceText(trust) {
-  return trust?.key === 'dashledge' || trust?.key === 'builtin'
-    ? 'From Dashledge. Read each command before you run it.'
-    : 'From the widget’s author, not Dashledge. Read each command before you run it.';
+  return trust?.key === 'dashledge' ? 'From Dashledge. Read each command before you run it.'
+    : trust?.key === 'builtin' ? 'From Campo-Deck. Read each command before you run it.'
+    : 'From the widget’s author, not Campo-Deck. Read each command before you run it.';
 }
 
 function node(tag, cls = '', text = '') {

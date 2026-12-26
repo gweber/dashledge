@@ -120,7 +120,7 @@ fn run(program: &str, args: &[&str], env_remove: &[&str], limit: Duration) -> Re
                 // pkexec: no permission. The prompt was cancelled or refused, or nothing could
                 // show one (a desktop with no polkit agent), so the text doesn't assume which.
                 Some(126) | Some(127) if program.ends_with("pkexec") => Err(
-                    "Dashledge didn’t get permission to install the update. Try again, or download it from Dashledge’s releases on GitHub."
+                    "Campo-Deck didn’t get permission to install the update. Try again, or download it from Dashledge’s releases on GitHub."
                         .into(),
                 ),
                 _ => Err(format!("{program} could not finish the update.")),
@@ -308,7 +308,7 @@ fn relaunch(program: &Path) -> Result<(), String> {
     }
     #[cfg(target_os = "linux")]
     keep_no_inherited_files(&mut command);
-    command.spawn().map_err(|_| "The update installed, but Dashledge could not reopen. Open it again yourself.")?;
+    command.spawn().map_err(|_| "The update installed, but Campo-Deck could not reopen. Open it again yourself.")?;
     quit();
     Ok(())
 }
@@ -420,7 +420,7 @@ pub fn wait_for_previous() {
 /// `report` gets the updater helper's progress lines: `download <bytes>`, `verify`, `install`.
 pub(crate) fn install(install: &Install, tag: &str, asset: &str, size: u64, report: &dyn Fn(&str)) -> Result<(), String> {
     match install {
-        Install::Manual => Err("This copy of Dashledge can’t update itself.".into()),
+        Install::Manual => Err("This copy of Campo-Deck can’t update itself.".into()),
         Install::Windows => {
             let path = work_folder()?.join(asset);
             download_verified(tag, asset, size, &path, report)?;
@@ -447,7 +447,7 @@ pub(crate) fn install(install: &Install, tag: &str, asset: &str, size: u64, repo
             // Downloaded beside it, so the swap is one rename on the same file system.
             let staged = dir.join(format!(".{name}.update-{}", std::process::id()));
             if std::fs::File::create(&staged).is_err() {
-                return Err(format!("Dashledge can’t write to {}, so it can’t replace its AppImage. Download the new one from the release page.", dir.display()));
+                return Err(format!("Campo-Deck can’t write to {}, so it can’t replace its AppImage. Download the new one from the release page.", dir.display()));
             }
             download_verified(tag, asset, size, &staged, report)?;
             report("install");

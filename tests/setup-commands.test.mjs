@@ -63,7 +63,7 @@ test('the form shows each block as text with its label, note and tier', async ()
   assert.ok(all(box, 'setup-command-missing').every(m => m.hidden), 'addresses were found');
   const source = one(box, 'setup-commands-source');
   assert.equal(one(source, 'market-badge').textContent, 'Community');
-  assert.match(source.children[1].textContent, /widget’s author, not Dashledge/);
+  assert.match(source.children[1].textContent, /widget’s author, not Campo-Deck/);
 });
 
 test('Copy writes the filled-in text and says Copied', async () => {
@@ -111,10 +111,10 @@ test('without an address the block shows a placeholder and says so', async () =>
   assert.match(one(blocks[0], 'setup-command-status').textContent, /Select the text and press ⌘C/);
 });
 
-test('Dashledge’s own text says so, and nothing is drawn without commands', () => {
+test('Campo-Deck’s own text says so, and nothing is drawn without commands', () => {
   assert.match(sourceText({key: 'dashledge'}), /^From Dashledge/);
-  assert.match(sourceText({key: 'builtin'}), /^From Dashledge/);
-  for (const key of ['marketplace', 'unverified', 'unpacked']) assert.match(sourceText({key}), /not Dashledge/);
+  assert.match(sourceText({key: 'builtin'}), /^From Campo-Deck/);
+  for (const key of ['marketplace', 'unverified', 'unpacked']) assert.match(sourceText({key}), /not Campo-Deck/);
   assert.equal(commandBlocks([], {}), null);
   assert.equal(commandBlocks(undefined, {}), null);
 });

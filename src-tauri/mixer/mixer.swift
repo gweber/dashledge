@@ -18,7 +18,7 @@ import Network
 let (port, token): (UInt16, String) = {
     let words = (readLine() ?? "").split(separator: " ")
     guard words.count == 2, let port = UInt16(words[0]), port > 0 else {
-        FileHandle.standardError.write(Data("Dashledge starts this program.\n".utf8)); exit(2)
+        FileHandle.standardError.write(Data("Campo-Deck starts this program.\n".utf8)); exit(2)
     }
     return (port, String(words[1]))
 }()

@@ -19,7 +19,7 @@ test('on the Mac, the wording names the Mac', () => {
   assert.match(lines, /Reads this Mac’s CPU, GPU, memory and network activity\./);
   assert.match(lines, /keeps them on this Mac for a while\./);
   assert.match(lines, /through this Mac, streaming as it goes/);
-  assert.match(lines, /Speak aloud: can say things in your Dashledge voice while it’s on screen\.$/m);
+  assert.match(lines, /Speak aloud: can say things in your Campo-Deck voice while it’s on screen\.$/m);
   assert.doesNotMatch(lines, /isn’t available/);
   assert.match(permissionSummary({...base, collector: {entry: 'collector/index.mjs'}}).join(' '), /full access to this Mac\./);
   assert.equal(copyFailedText(), 'Couldn’t copy. Select the text and press ⌘C.');

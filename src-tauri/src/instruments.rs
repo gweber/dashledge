@@ -134,7 +134,7 @@ pub async fn spotify_spectrum(waveform: Option<bool>, apple: Option<bool>) -> Re
             1=>Err(format!("Play {} audio on this Mac.", if apple.unwrap_or(false) {"Apple Music"} else {"Spotify"})),
             3=>Err("Spectrum requires macOS 14.2 or newer.".into()),
             SPECTRUM_UNSUPPORTED=>Err("Spectrum is only on the Mac for now.".into()),
-            _=>Err("Check System Audio Recording access for Dashledge in Privacy & Security.".into()),
+            _=>Err("Check System Audio Recording access for Campo-Deck in Privacy & Security.".into()),
         }
     }).await.map_err(|_|"Spectrum interrupted.")?
 }

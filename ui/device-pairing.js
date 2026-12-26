@@ -26,8 +26,8 @@ export const devicePairing={
   buttons:{pair:'Pair',find:'Find device'},
   text:{
     unpaired:'Not paired yet. Pair before you save.',
-    waiting:prompt=>prompt+' Dashledge waits for a minute.',
-    paired:()=>'Paired. Dashledge now trusts only this device’s own certificate.',
+    waiting:prompt=>prompt+' Campo-Deck waits for a minute.',
+    paired:()=>'Paired. Campo-Deck now trusts only this device’s own certificate.',
     saved:'Paired. Pair again only if you reset or replaced the device.',
     moved:'The address changed. Pair with the device at the new address.',
     already:'Already paired with this device. Connect to use it, or pair again.',

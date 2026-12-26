@@ -366,7 +366,7 @@ pub async fn open_preview(app: tauri::AppHandle) -> Result<(), String> {
         tauri::WebviewUrl::App("preview.html".into()),
     )
     .on_web_resource_request(crate::widget_host::serve)
-    .title("Dashledge Preview")
+    .title("Campo-Deck Preview")
     .decorations(false)
     .always_on_top(true)
     .inner_size(960., 270.)
@@ -442,13 +442,13 @@ pub(crate) fn release_answer(release: &Value, current: &semver::Version, os: &st
         let mut base = current.clone();
         base.pre = semver::Prerelease::EMPTY;
         return Ok(if latest <= base {
-            serde_json::json!({"message":format!("You’re up to date. {current} is your own build of Dashledge {base}, the latest version."),"current":true})
+            serde_json::json!({"message":format!("You’re up to date. {current} is your own build of Campo-Deck {base}, the latest version."),"current":true})
         } else {
             serde_json::json!({"message":format!("Dashledge {latest} is out. It isn’t installed here because {current} is your own build.")})
         });
     }
     if latest <= *current {
-        return Ok(serde_json::json!({"message":format!("You’re up to date. Dashledge {current} is the latest version."),"current":true}));
+        return Ok(serde_json::json!({"message":format!("You’re up to date. Campo-Deck {current} is the latest version."),"current":true}));
     }
     // The asset's size lets the updater show how much of the download is done.
     let assets = release["assets"].as_array().map(Vec::as_slice).unwrap_or_default();

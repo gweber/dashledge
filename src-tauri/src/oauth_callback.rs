@@ -41,7 +41,7 @@ pub fn receive(listener: TcpListener, redirect: &str, state: &str) -> Result<Str
         {
             continue;
         }
-        let _=stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\nReturn to Dashledge to finish connecting.");
+        let _=stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\nReturn to Campo-Deck to finish connecting.");
         return callback
             .query_pairs()
             .find(|(k, _)| k == "code")

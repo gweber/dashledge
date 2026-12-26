@@ -103,7 +103,7 @@ pub async fn desk_mail() -> Result<Value, String> {
         let output=Command::new("/usr/bin/osascript").args(["-l","JavaScript","-e",include_str!("apple_mail.jxa")]).output().map_err(|e|e.to_string())?;
         if !output.status.success(){
             let error=String::from_utf8_lossy(&output.stderr);
-            if error.contains("-1743"){return Err("Allow Dashledge to control Mail in System Settings → Privacy & Security → Automation.".into())}
+            if error.contains("-1743"){return Err("Allow Campo-Deck to control Mail in System Settings → Privacy & Security → Automation.".into())}
             return Err("Could not read the Apple Mail inbox. Check that Mail has a configured account and try again.".into());
         }
         serde_json::from_slice(&output.stdout).map_err(|_|"Invalid Apple Mail response.".into())
@@ -142,7 +142,7 @@ pub async fn desk_spark_inbox() -> Result<Value, String> {
             } else if error.contains("no such") {
                 "This version of Spark uses an unfamiliar inbox format."
             } else {
-                "Dashledge could not read the local Spark inbox."
+                "Campo-Deck could not read the local Spark inbox."
             }
             .into());
         }

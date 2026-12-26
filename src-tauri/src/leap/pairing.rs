@@ -21,7 +21,7 @@ pub const PAIR_PORT: u16 = 8083;
 const BUTTON_TIMEOUT: Duration = if cfg!(test) { Duration::from_millis(500) } else { Duration::from_secs(180) };
 const REPLY_TIMEOUT: Duration = if cfg!(test) { Duration::from_secs(2) } else { Duration::from_secs(10) };
 /// The name the bridge lists this pairing under in the Lutron app.
-const DISPLAY_NAME: &str = "Dashledge";
+const DISPLAY_NAME: &str = "Campo-Deck";
 const LINE_LIMIT: usize = 64 * 1024;
 
 /// What pairing returns: the identity to save and the bridge's LEAP version.
@@ -272,7 +272,7 @@ mod tests {
         let out = child.wait_with_output().unwrap();
         let text = String::from_utf8_lossy(&out.stdout).to_string() + &String::from_utf8_lossy(&out.stderr);
         assert!(text.contains("verify OK") || text.contains("verify ok"), "{text}");
-        assert!(text.contains("2048 bit") && text.contains("CN=Dashledge") || text.contains("CN = Dashledge"), "{text}");
+        assert!(text.contains("2048 bit") && text.contains("CN=Campo-Deck") || text.contains("CN = Campo-Deck"), "{text}");
     }
 
     #[test]

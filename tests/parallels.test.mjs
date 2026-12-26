@@ -459,7 +459,7 @@ test('a broken prlctl read reports fixed text', async () => {
     write: async (file, text) => { feed.text = text; }});
   await feed.tick();
   const data = JSON.parse(/\((.*)\);/s.exec(feed.text)[1]);
-  assert.deepEqual([data.state, data.message], ['error', 'Dashledge couldn’t read Parallels']);
+  assert.deepEqual([data.state, data.message], ['error', 'Campo-Deck couldn’t read Parallels']);
   feed.stop();
 });
 

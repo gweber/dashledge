@@ -40,20 +40,20 @@ test('the install sheet names the SNMP data a widget reads and what an update ad
 test('the install sheet names the music services a widget searches', () => {
   const manifest = {...base, connector: {entry: 'c.js'}, permissions: ['music.services'],
     musicServices: [{id: 12, name: 'Spotify', endpoint: 'https://spotify-v5.ws.sonos.com/smapi', link: 'appLink'}, {id: 2, name: 'Deezer', endpoint: 'https://api.deezer.com/sonos', link: 'deviceLink'}]};
-  const line = 'Searches Spotify and Deezer once you sign in there. Dashledge keeps the sign-in; the widget can only search and read, never change your library.';
+  const line = 'Searches Spotify and Deezer once you sign in there. Campo-Deck keeps the sign-in; the widget can only search and read, never change your library.';
   assert.ok(permissionSummary(manifest).includes(line), permissionSummary(manifest).join(' | '));
   const update = permissionSummary({...manifest, added: [{kind: 'musicService', value: '2 Deezer https://api.deezer.com/sonos'}]});
   assert.ok(update.includes('New: ' + line), update.join(' | '));
   assert.ok(grantSummary([{kind: 'permission', value: '"music.services"'}, {kind: 'musicService', value: '12 Spotify https://spotify-v5.ws.sonos.com/smapi'}])
-    .includes('Searches Spotify once you sign in there. Dashledge keeps the sign-in; the widget can only search and read, never change your library.'));
+    .includes('Searches Spotify once you sign in there. Campo-Deck keeps the sign-in; the widget can only search and read, never change your library.'));
 });
 
 test('the install sheet states version, license, home page and the app it needs', () => {
   assert.equal(packageFacts({version: '1.2.0', license: 'MIT', homepage: 'https://example.com/widget', minAppVersion: '0.9.0'}),
-    'Version 1.2.0 · MIT license · example.com · Needs Dashledge 0.9.0 or later');
+    'Version 1.2.0 · MIT license · example.com · Needs Campo-Deck 0.9.0 or later');
   assert.equal(packageFacts({}), '');
   assert.equal(packageFacts({version: '1.0.0', platforms: ['macos']}), 'Version 1.0.0 · macOS only');
-  assert.equal(packageFacts({platforms: ['macos', 'linux'], minAppVersion: '0.39.0'}), 'macOS and Linux only · Needs Dashledge 0.39.0 or later');
+  assert.equal(packageFacts({platforms: ['macos', 'linux'], minAppVersion: '0.39.0'}), 'macOS and Linux only · Needs Campo-Deck 0.39.0 or later');
   assert.equal(packageFacts({platforms: ['linux', 'windows']}), 'Linux and Windows only');
   assert.equal(packageFacts({platforms: ['macos', 'windows', 'linux']}), '', 'every system is no limit');
   assert.equal(packageFacts({platforms: []}), '');

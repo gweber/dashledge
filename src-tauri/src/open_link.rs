@@ -13,7 +13,7 @@ const SCHEMES: [&str; 5] = ["https", "http", "mailto", "tel", "slack"];
 
 /// Opens `link`, or says why it didn't.
 pub(crate) fn open(link: &str) -> Result<(), String> {
-    let url = checked(link).ok_or("Dashledge opens only web, mail and Slack links.")?;
+    let url = checked(link).ok_or("Campo-Deck opens only web, mail and Slack links.")?;
     #[cfg(test)]
     {
         let _ = url;
@@ -46,7 +46,7 @@ fn launch(link: &str) -> Result<(), String> {
     let mut child = Command::new("/usr/bin/open");
     #[cfg(not(target_os = "macos"))]
     let mut child = Command::new("xdg-open");
-    let mut child = child.arg(link).spawn().map_err(|_| "Dashledge couldn’t open the browser.".to_string())?;
+    let mut child = child.arg(link).spawn().map_err(|_| "Campo-Deck couldn’t open the browser.".to_string())?;
     // `open` and most `xdg-open`s hand the link over and exit at once, so a failure shows
     // within moments. One that runs the browser itself and waits is left to finish on its
     // own thread; the commands calling this run on the main thread, so the wait stays short.

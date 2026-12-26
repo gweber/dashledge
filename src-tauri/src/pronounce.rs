@@ -442,7 +442,7 @@ mod tests {
 
     #[test]
     fn lines_split_into_sentences() {
-        assert_eq!(sentences("Hi, I'm Dashledge. I can speak your reminders!"), ["Hi, I'm Dashledge.", "I can speak your reminders!"]);
+        assert_eq!(sentences("Hi, I'm Campo-Deck. I can speak your reminders!"), ["Hi, I'm Campo-Deck.", "I can speak your reminders!"]);
         assert_eq!(sentences("Pick up at 9.30 a.m. today"), ["Pick up at 9.30 a.m. today"]);
         assert_eq!(sentences("One"), ["One"]);
     }

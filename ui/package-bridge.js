@@ -502,7 +502,7 @@ const toBuffer = body => isArrayBuffer(body) ? body
 // before Rust returns the stream's ID wait, so the view sees them after its reply.
 async function openStream(entry, args) {
   const Channel = (window.__TAURI__ || (window.parent !== window && window.parent.__TAURI__))?.core?.Channel;
-  if (!Channel) throw new Error('Open the dashboard in Dashledge');
+  if (!Channel) throw new Error('Open the dashboard in Campo-Deck');
   const params = {};
   for (const [key, value] of Object.entries(args?.params && typeof args.params === 'object' ? args.params : {}))
     if (['string', 'number'].includes(typeof value)) params[key] = String(value);
@@ -627,7 +627,7 @@ export async function handleMessage(entry, message) {
           const opened = await invoke('package_media_open', {id: entry.feed, viewer: entry.viewer, path,
             ...connectionIndex(message.args?.connection), ...(Number.isFinite(keepUntil) && keepUntil > 0 ? {keepUntil} : {})});
           const url = typeof opened?.url === 'string' && opened.url.startsWith('/widget-media/') ? opened.url : '';
-          if (!url) return reply(undefined, 'Dashledge couldn’t open that clip');
+          if (!url) return reply(undefined, 'Campo-Deck couldn’t open that clip');
           entry.media.add(url);
           return reply({url, type: String(opened.type || ''), size: Number(opened.size) || 0});
         }

@@ -15,7 +15,7 @@ export const pairingCodeText = {
   filled: 'Filled in the address, the token and the CA certificate. Check the address, then Connect.',
   notCode: 'That isn’t a Host Helper pairing code. Copy the whole line that starts with dlh1.',
   damaged: 'This pairing code is incomplete or damaged. Copy the whole line again.',
-  newer: 'This pairing code comes from a newer Host Helper. Update Dashledge, or enter the address, the token and the CA certificate yourself.',
+  newer: 'This pairing code comes from a newer Host Helper. Update Campo-Deck, or enter the address, the token and the CA certificate yourself.',
   address: 'The pairing code’s address isn’t an https address. Copy the line again, or enter the address yourself.',
   noCertificate: 'This widget can’t keep a CA certificate, so it can’t use a pairing code.',
 };

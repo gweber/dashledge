@@ -679,7 +679,7 @@ pub fn discovered_devices(window: tauri::WebviewWindow, service: String, househo
         return Err("Open Settings to see devices on this network.".into());
     }
     if !crate::package_manifest::DISCOVERABLE.contains(&service.as_str()) {
-        return Err("Dashledge doesn’t look for that kind of device.".into());
+        return Err("Campo-Deck doesn’t look for that kind of device.".into());
     }
     let (_, devices) = Browser::get(&service).devices();
     Ok(devices.into_iter().map(|d| Listed {
@@ -719,7 +719,7 @@ pub(crate) mod tests {
     #[test]
     fn a_browser_follows_a_device_coming_and_going() {
         let service = "_dashledgetest._tcp";
-        let Some(reg) = announce("Dashledge Test Speaker", service, 1400, &["hhid=Test_1", "uuid=TEST"]) else { return };
+        let Some(reg) = announce("Campo-Deck Test Speaker", service, 1400, &["hhid=Test_1", "uuid=TEST"]) else { return };
         let browser = Browser::get(service);
         let wait = |want: &dyn Fn(&[Device]) -> bool| {
             let until = Instant::now() + Duration::from_secs(10);
@@ -731,8 +731,8 @@ pub(crate) mod tests {
                 std::thread::sleep(Duration::from_millis(100));
             }
         };
-        let found = wait(&|d| d.iter().any(|x| x.id == "Dashledge Test Speaker"));
-        let me = found.iter().find(|x| x.id == "Dashledge Test Speaker");
+        let found = wait(&|d| d.iter().any(|x| x.id == "Campo-Deck Test Speaker"));
+        let me = found.iter().find(|x| x.id == "Campo-Deck Test Speaker");
         let Some(me) = me else {
             eprintln!("skipped: this machine's own announcement resolved to no private address: {found:?}");
             return;
@@ -743,7 +743,7 @@ pub(crate) mod tests {
         assert!(browser.knows(me.addresses[0]));
         drop(reg);
         // The goodbye drops it: at once over multicast DNS, after a failed resolve on DNS-SD.
-        let after = wait(&|d| !d.iter().any(|x| x.id == "Dashledge Test Speaker"));
-        assert!(!after.iter().any(|x| x.id == "Dashledge Test Speaker"), "{after:?}");
+        let after = wait(&|d| !d.iter().any(|x| x.id == "Campo-Deck Test Speaker"));
+        assert!(!after.iter().any(|x| x.id == "Campo-Deck Test Speaker"), "{after:?}");
     }
 }

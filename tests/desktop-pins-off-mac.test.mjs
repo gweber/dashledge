@@ -46,7 +46,7 @@ test('Settings leaves out what the system can’t do with a pin', () => {
   assert.match(desktopTab, /if\(pinAbilities\(\)\.layers\)fields\.push\(group\('Layer',layer\)\);/);
   assert.match(desktopTab, /if\(!monitor\|\|column\.key===''\|\|!pinAbilities\(\)\.position\)return wrap;/);
   assert.match(desktopTab, /Wayland, which places every window itself/);
-  assert.match(desktopTab, /install gtk-layer-shell and reopen Dashledge/);
+  assert.match(desktopTab, /install gtk-layer-shell and reopen Campo-Deck/);
 });
 
 test('the pinned page has a move grip off the Mac, above its dashboard', async () => {

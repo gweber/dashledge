@@ -20,7 +20,7 @@ test('every state explains itself at the control', () => {
   assert.ok(waiting.needsPermission);
   assert.match(waiting.status, /Device Control and Data Access/);
   const stale = dockLockView(info('stale'), true);
-  assert.match(stale.stale, /remove Dashledge .* add it again/);
+  assert.match(stale.stale, /remove Campo-Deck .* add it again/);
   const paused = dockLockView(info('paused', {detail: 'The Edge is disconnected.'}), true);
   assert.equal(paused.badge, 'Paused');
   assert.equal(paused.status, 'The Edge is disconnected. It resumes on its own.');
@@ -44,5 +44,5 @@ test('the explanation covers what it does, the permission, the escape and the ri
   assert.match(DOCK_LOCK_OPTION, /Hold Option/);
   assert.match(permissionText('Device Control and Data Access'), /called Accessibility before macOS 27/);
   assert.doesNotMatch(permissionText('Accessibility'), /before macOS 27/);
-  assert.match(dockLockLimits('Accessibility')[0], /Turn this off in Dashledge before you remove/);
+  assert.match(dockLockLimits('Accessibility')[0], /Turn this off in Campo-Deck before you remove/);
 });

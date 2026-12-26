@@ -165,7 +165,7 @@ audio.addEventListener('error', () => {
     return;
   }
   // Rust replaces this with why a read failed, when one did.
-  book.error = audio.error?.code === 4 ? 'This file’s format didn’t play on ' + thisComputerLower + '.' : 'Dashledge couldn’t stream this from the server.';
+  book.error = audio.error?.code === 4 ? 'This file’s format didn’t play on ' + thisComputerLower + '.' : 'Campo-Deck couldn’t stream this from the server.';
   book.loading = false;
   report(true);
 });

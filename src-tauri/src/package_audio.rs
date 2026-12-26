@@ -162,7 +162,7 @@ fn emit_command(app: &tauri::AppHandle, command: Value) -> Result<(), String> {
 pub(crate) fn ensure_window(app: &tauri::AppHandle) -> Result<(), String> {
     if app.get_webview_window(WINDOW).is_none() {
         tauri::WebviewWindowBuilder::new(app, WINDOW, tauri::WebviewUrl::App("audio.html".into()))
-            .title("Dashledge Audio").visible(false).focused(false).skip_taskbar(true)
+            .title("Campo-Deck Audio").visible(false).focused(false).skip_taskbar(true)
             // A hidden window's web process is suspended between commands; the player's
             // timers (the sleep timer, reports) and its loads must keep running.
             .background_throttling(tauri::utils::config::BackgroundThrottlingPolicy::Disabled)
@@ -292,7 +292,7 @@ fn rewrite_playlist(text: &str, playlist: &reqwest::Url, base: &reqwest::Url,
     }
     let mut parts = Vec::new();
     let mut resolve = |uri: &str| -> Result<String, String> {
-        let full = playlist.join(uri.trim()).map_err(|_| "A stream segment has an address Dashledge can’t read.".to_string())?;
+        let full = playlist.join(uri.trim()).map_err(|_| "A stream segment has an address Campo-Deck can’t read.".to_string())?;
         let path = full.as_str().strip_prefix(base.as_str()).filter(|_| full.origin() == base.origin())
             .ok_or("A stream segment is outside this connection.")?;
         let url = declare(path)?;
@@ -345,7 +345,7 @@ const MATROSKA: &str = "This is a Matroska file (.mka or .mkv), which this compu
 /// DocType is read and Matroska refused with a reason, before anything plays.
 fn audio_kind(head: &[u8]) -> Result<&'static str, String> {
     let kind = crate::package_playback::media_kind(head)
-        .ok_or("That isn’t an audio file Dashledge plays (MP3, M4A/M4B, AAC, FLAC, Ogg or WAV).")?;
+        .ok_or("That isn’t an audio file Campo-Deck plays (MP3, M4A/M4B, AAC, FLAC, Ogg or WAV).")?;
     if kind == "video/webm" && ebml_doctype(head).as_deref() != Some("webm") {
         return Err(MATROSKA.into());
     }
@@ -543,7 +543,7 @@ async fn block(src: &Source, index: u64) -> Result<(Arc<Vec<u8>>, u64, String), 
             t.size, "audio/*", READ_TIMEOUT).await?;
         let mime = if index == 0 {
             if matches!(t.part, Part::Segment) {
-                Some(segment_kind(&ranged.bytes).ok_or("A segment of that stream isn’t audio Dashledge plays.")?.to_string())
+                Some(segment_kind(&ranged.bytes).ok_or("A segment of that stream isn’t audio Campo-Deck plays.")?.to_string())
             } else {
                 Some(audio_mime(audio_kind(&ranged.bytes)?).to_string())
             }
@@ -771,7 +771,7 @@ mod tests {
         assert_eq!((status, body.len()), (502, 0), "nothing of a web page plays, even from its middle");
         assert!(sent.lock().unwrap().iter().any(|(a, _)| *a == 0), "the track's start was checked first");
         let failure = SESSION.lock().unwrap().as_ref().and_then(|s| s.failure.clone());
-        assert!(failure.is_some_and(|f| f.starts_with("That isn’t an audio file Dashledge plays")), "the reason is kept for the player's error");
+        assert!(failure.is_some_and(|f| f.starts_with("That isn’t an audio file Campo-Deck plays")), "the reason is kept for the player's error");
         assert!(package_connector::logs_for("plugin.x").iter().any(|l| l.level == "error" && l.text.contains("isn’t an audio file")),
             "and shown on the widget's page");
         *SESSION.lock().unwrap() = None;

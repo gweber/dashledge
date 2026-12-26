@@ -136,7 +136,7 @@ async fn relay(socket: i64, kind: String, target: Target, auth: Auth, url: Url) 
     let status = reply.status;
     if !(200..300).contains(&status) {
         let message = if (300..400).contains(&status) {
-            "The server redirected the stream; Dashledge doesn’t follow redirects.".to_string()
+            "The server redirected the stream; Campo-Deck doesn’t follow redirects.".to_string()
         } else {
             format!("Server returned HTTP {status}")
         };

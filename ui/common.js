@@ -12,7 +12,7 @@ export function state(){
     // An upgrade step that throws, or storage that is full, must not cost the user their
     // pages: show the layout as it was saved and try again at the next load.
     try{const plans=migratePlanSettings(raw),retired=retireWidgets(raw),moved=handOff(raw);if(plans||retired||moved)save(raw);return raw}
-    catch(error){console.error('Dashledge: layout upgrade',error);return readLayout(text)}
+    catch(error){console.error('Campo-Deck: layout upgrade',error);return readLayout(text)}
   }
   // Nothing readable: start fresh, and keep what was there so it can be recovered.
   if(text)try{localStorage.setItem(KEY+'.unreadable',text)}catch{}
@@ -24,7 +24,7 @@ export function activate(page){localStorage.setItem('edge.current',page.id)}
 export function ensure(){const config=state();if(addOriginalPages(config))save(config);return config}
 export function invoke(method,args={}){
   const bridge=window.__TAURI__||(window.parent!==window&&window.parent.__TAURI__);
-  if(!bridge?.core)return Promise.reject(new Error('Open the dashboard in Dashledge'));
+  if(!bridge?.core)return Promise.reject(new Error('Open the dashboard in Campo-Deck'));
   return bridge.core.invoke(method,args);
 }
 export function el(tag,cls='',text=''){const e=document.createElement(tag);e.className=cls;e.textContent=text;return e}

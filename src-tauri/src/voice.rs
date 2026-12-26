@@ -30,7 +30,7 @@ pub const MAX_SPEECH: usize = 500;
 /// The voice used when none is chosen.
 const DEFAULT_VOICE: &str = "kokoro:Bella";
 /// What "Hear it" says.
-pub const SAMPLE: &str = "Hi, I'm Dashledge. I can speak your reminders and other widget information!";
+pub const SAMPLE: &str = "Hi, I'm Campo-Deck. I can speak your reminders and other widget information!";
 
 /// Lead times a view may choose, in minutes.
 pub const LEADS: [u32; 6] = [0, 5, 10, 15, 30, 60];
@@ -649,7 +649,7 @@ mod tests {
         assert_eq!(speaker_for("com.apple.voice.premium.en-US.Zoe"), 1);
         let old = Voice { voice: "com.apple.voice.compact.en-US.Samantha".into(), ..Voice::default() }.cleaned();
         assert_eq!(old.voice, "", "a saved Mac voice becomes the default natural voice");
-        assert!(SAMPLE.contains("Dashledge"));
+        assert!(SAMPLE.contains("Campo-Deck"));
     }
 
     #[test]

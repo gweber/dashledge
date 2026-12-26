@@ -277,10 +277,10 @@
     let tag = 'Waiting', title = 'Reading Parallels…', body = '', retry = false;
     if (data?.state === 'missing') {
       tag = 'Not on this Mac'; title = 'Parallels Desktop isn’t installed'; retry = true;
-      body = 'Install Parallels Desktop Pro or Business, which include the prlctl tool Dashledge uses. Dashledge checks again every minute.';
+      body = 'Install Parallels Desktop Pro or Business, which include the prlctl tool Campo-Deck uses. Campo-Deck checks again every minute.';
     } else if (data?.state === 'error') {
-      tag = 'Unavailable'; title = data.message || 'Dashledge couldn’t read Parallels'; retry = true;
-      body = 'Parallels may be updating or starting. Dashledge tries again every few seconds.';
+      tag = 'Unavailable'; title = data.message || 'Campo-Deck couldn’t read Parallels'; retry = true;
+      body = 'Parallels may be updating or starting. Campo-Deck tries again every few seconds.';
     } else if (data && !vmsShown().length) {
       tag = 'No VMs'; title = data.vms?.length ? 'No VMs chosen for this placement' : 'No virtual machines yet';
       body = data.vms?.length ? 'Choose which VMs to show in this placement’s settings.' : 'Create a VM in Parallels Desktop and it appears here.';

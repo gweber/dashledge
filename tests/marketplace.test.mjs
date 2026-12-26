@@ -52,7 +52,7 @@ test('each plugin shows where it stands and offers the right action', () => {
   assert.equal(pluginAction(unpacked), null, 'an author’s folder is never replaced from here');
 
   const newer = plugin({available: null});
-  assert.equal(pluginStatus(newer).label, 'Needs a newer Dashledge');
+  assert.equal(pluginStatus(newer).label, 'Needs a newer Campo-Deck');
   assert.match(pluginStatus(newer).text, /in Updates & about/, 'the app updater is in Updates & about');
   assert.equal(pluginAction(newer), null);
   assert.equal(pluginAction(plugin({installed: '1.1.0', origin: 'marketplace'})), null, 'up to date');

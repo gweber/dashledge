@@ -16,7 +16,7 @@ const SANS = '-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif';
 // borders. track: the unlit part of a bar, and buttons. radius: a tile's corners, in px on
 // the 1920 × 540 canvas. Surfaces stay flat: live content never sits on a gradient.
 export const THEMES = [
-  {id: 'dashledge', name: 'Dashledge', primary: '#edf0e6', accent: '#f88d4f', background: '#0c0e0e', surface: '#141817', line: '#343936', track: '#242a2a', radius: 15, font: SANS},
+  {id: 'dashledge', name: 'Campo-Deck', primary: '#edf0e6', accent: '#f88d4f', background: '#0c0e0e', surface: '#141817', line: '#343936', track: '#242a2a', radius: 15, font: SANS},
   {id: 'midnight', name: 'Midnight', primary: '#e6ecfa', accent: '#7fb2ff', background: '#080c18', surface: '#10172a', line: '#2a3654', track: '#1d2741', radius: 18, font: SANS},
   {id: 'arctic', name: 'Arctic', primary: '#e8f1f4', accent: '#6fe0e6', background: '#1b232c', surface: '#25303b', line: '#435260', track: '#33414e', radius: 10, font: SANS},
   {id: 'forest', name: 'Forest', primary: '#eaf0dc', accent: '#a9d86b', background: '#0a120d', surface: '#122018', line: '#2d4535', track: '#1e3226', radius: 22, font: ROUND},

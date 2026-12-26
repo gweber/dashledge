@@ -36,7 +36,7 @@ test('each system builds its own package, with icons that exist', async () => {
 
 // self_update.rs starts the installer with /UPDATE and then quits, which takes a few seconds.
 // Without the hook, the installer's own running-app check aborts on a copy that is quitting.
-test('an update installer waits for Dashledge to quit before checking it is closed', async () => {
+test('an update installer waits for Campo-Deck to quit before checking it is closed', async () => {
   const {bundle} = await read('tauri.windows.conf.json');
   assert.equal(bundle.windows.nsis.installerHooks, 'windows/installer-hooks.nsh');
   const hooks = await readFile(new URL('../src-tauri/windows/installer-hooks.nsh', import.meta.url), 'utf8');

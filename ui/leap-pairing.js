@@ -31,9 +31,9 @@ export function findText(bridges) {
 // The status line for each step of pairing.
 export const pairingText = {
   unpaired: 'Not paired yet. Pair before you save.',
-  waiting: 'Press the small black button on the back of the bridge. Dashledge waits for 3 minutes.',
+  waiting: 'Press the small black button on the back of the bridge. Campo-Deck waits for 3 minutes.',
   paired: version => 'Paired' + (version != null ? ' · LEAP ' + version : '') + '.',
-  saved: 'Paired. Pair again only if you reset the bridge or removed Dashledge in the Lutron app.',
+  saved: 'Paired. Pair again only if you reset the bridge or removed Campo-Deck in the Lutron app.',
   moved: 'The address changed. Pair with the bridge at the new address.',
   already: 'Already paired with this bridge. Connect to use it, or pair again.',
   looking: 'Looking for bridges on this network…',

@@ -114,7 +114,7 @@ export function editPhotos(initial,save,{title='Apple Photos',touch=false}={}){
     if(!catalog){box.append(el('p','ph-hint','Reading Photos…'));return box}
     if(catalog.access!=='allowed'){
       const denied=catalog.access==='denied';
-      box.append(el('p','',denied?'Dashledge isn’t allowed to read Photos. Turn it on in System Settings → Privacy & Security → Photos.':'Allow Photos access to choose what appears on this display.'),
+      box.append(el('p','',denied?'Campo-Deck isn’t allowed to read Photos. Turn it on in System Settings → Privacy & Security → Photos.':'Allow Photos access to choose what appears on this display.'),
         button(denied?'Check again':'Allow Photos',()=>load(!denied),'primary'));
       // Connections → Mac access opens the Photos pane of Privacy & Security. On the Edge,
       // Settings opens on the Mac and this draft stays open; in Settings it would hide the tab.

@@ -246,7 +246,7 @@ async fn install_inner() -> Result<(), String> {
     untar(&staging.join("model"), &staging)?;
     let model_dir = staging.join("kokoro-int8-en-v0_19");
     if !model_dir.join("model.int8.onnx").is_file() {
-        return Err("The voice download wasn't what Dashledge expected.".into());
+        return Err("The voice download wasn't what Campo-Deck expected.".into());
     }
     std::fs::rename(&model_dir, staging.join("model-files")).map_err(|e| e.to_string())?;
     untar(&staging.join("runtime"), &staging)?;
@@ -255,7 +255,7 @@ async fn install_inner() -> Result<(), String> {
         .filter_map(Result::ok)
         .map(|entry| entry.path())
         .find(|path| path.is_dir() && path.file_name().is_some_and(|n| n.to_string_lossy().starts_with("sherpa-onnx-v")))
-        .ok_or("The speech runtime download wasn't what Dashledge expected.")?;
+        .ok_or("The speech runtime download wasn't what Campo-Deck expected.")?;
     let runtime = staging.join("runtime-files");
     std::fs::create_dir_all(runtime.join("bin")).map_err(|e| e.to_string())?;
     std::fs::rename(runtime_dir.join("bin").join(program()), runtime.join("bin").join(program())).map_err(|e| e.to_string())?;
@@ -305,7 +305,7 @@ async fn fetch(client: &reqwest::Client, download: &Download, file: &Path, done:
     let sum: String = digest.finish().as_ref().iter().map(|b| format!("{b:02x}")).collect();
     if sum != download.sha256 {
         let _ = std::fs::remove_file(file);
-        return Err("A natural-voice download didn't match its checksum, so Dashledge discarded it.".into());
+        return Err("A natural-voice download didn't match its checksum, so Campo-Deck discarded it.".into());
     }
     Ok(())
 }
@@ -327,7 +327,7 @@ const UNPACK_ENTRIES: usize = 20_000;
 /// device, or a path that is absolute or steps out with `..` refuses the whole archive.
 /// Files keep their owner's execute bit and nothing else (no setuid, no other owners).
 fn unpack<R: std::io::Read>(stream: R, into: &Path) -> Result<(), String> {
-    let refused = || "The natural-voice download wasn't what Dashledge expected, so it wasn't unpacked.".to_string();
+    let refused = || "The natural-voice download wasn't what Campo-Deck expected, so it wasn't unpacked.".to_string();
     let mut archive = tar::Archive::new(stream);
     let (mut bytes, mut count) = (0u64, 0usize);
     for entry in archive.entries().map_err(|_| refused())? {

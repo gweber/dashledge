@@ -127,7 +127,7 @@ async fn download(kind: &str, target: Option<&Target>, auth: &crate::package_man
     let mut reply = tokio::time::timeout(ANSWER, package_connector::open(kind, target, auth, request)).await
         .map_err(|_| "The server didn’t answer.".to_string())??;
     if (300..400).contains(&reply.status) {
-        return Err("The server redirected the file; Dashledge doesn’t follow redirects.".into());
+        return Err("The server redirected the file; Campo-Deck doesn’t follow redirects.".into());
     }
     if !(200..300).contains(&reply.status) {
         return Err(format!("Server returned HTTP {}", reply.status));
@@ -157,7 +157,7 @@ async fn download(kind: &str, target: Option<&Target>, auth: &crate::package_man
         if head.len() < 16 { head.extend(rest.iter().take(16 - head.len())); }
         file.write_all(&rest).map_err(|e| e.to_string())?;
         file.flush().map_err(|e| e.to_string())?;
-        media_kind(&head).map(str::to_string).ok_or_else(|| "That isn’t a video or audio file Dashledge plays (MP4, MOV, WebM, MP3, M4A, Ogg, WAV, FLAC or AAC).".to_string())
+        media_kind(&head).map(str::to_string).ok_or_else(|| "That isn’t a video or audio file Campo-Deck plays (MP4, MOV, WebM, MP3, M4A, Ogg, WAV, FLAC or AAC).".to_string())
     }.await;
     match result {
         Ok(mime) => {
@@ -213,7 +213,7 @@ pub async fn package_media_open(app: tauri::AppHandle, id: String, viewer: Strin
     let key = format!("{kind}|{url}");
     let files = cached(&dir, &key);
     if !claim(&kind, &key).await {
-        return Err("Dashledge is busy with other downloads for this widget; try again.".into());
+        return Err("Campo-Deck is busy with other downloads for this widget; try again.".into());
     }
     let result = async {
         if let (Some((kept, mime)), true) = (read_meta(&files.meta), files.bin.exists()) {

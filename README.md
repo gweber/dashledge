@@ -1,26 +1,20 @@
-<h1 align="center">
-  <img src="docs/brand/dashledge-icon.svg" width="58" align="middle" alt=""> &nbsp;<img src="docs/brand/dashledge-wordmark.svg" width="260" align="middle" alt="Dashledge">
-</h1>
+<h1 align="center">Campo-Deck</h1>
 
-<p align="center"><strong>Put it on the ledge.</strong><br>A touch dashboard for the CORSAIR XENEON EDGE on your Mac, Windows PC or Linux desktop. Free and open source.</p>
+<p align="center">A touch dashboard for the CORSAIR XENEON EDGE on the Mac. Free and open source, under the <a href="LICENSE">MIT license</a>.</p>
 
-<p align="center">
-  <a href="https://github.com/dgruhin-hrizn/dashledge/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/dgruhin-hrizn/dashledge?label=download&color=f08a4b"></a>
-  <img alt="macOS on Apple silicon" src="https://img.shields.io/badge/macOS-Apple%20silicon-111">
-  <img alt="Windows and Linux on x64" src="https://img.shields.io/badge/Windows%20%C2%B7%20Linux-x64-111">
-  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/dgruhin-hrizn/dashledge?color=444"></a>
-  <a href="https://dashledge.com"><img alt="dashledge.com" src="https://img.shields.io/badge/web-dashledge.com-444"></a>
-</p>
+**Campo-Deck is based on [Dashledge](https://github.com/dgruhin-hrizn/dashledge)** by David Gruhin and contributors, which began as a fork of [Edge Starter](https://github.com/joshsorenson/edge-starter) by Josh Sorenson. Their work, its history and the MIT license are kept here. Campo-Deck is a separate version and isn't made or supported by the Dashledge project; for the original, its releases and its Plugin Directory, go to [dashledge.com](https://dashledge.com).
 
-<p align="center">
-  <a href="https://github.com/dgruhin-hrizn/dashledge/releases/latest"><strong>Download for Mac</strong></a> ·
-  <a href="https://github.com/dgruhin-hrizn/dashledge/releases/latest">Windows</a> ·
-  <a href="https://github.com/dgruhin-hrizn/dashledge/releases/latest">Linux</a> ·
-  <a href="https://dashledge.com">Try the live demo</a> ·
-  <a href="https://dashledge.com/marketplace">Plugin Directory</a> ·
-  <a href="https://dashledge.com/xeneon-edge-mac">XENEON EDGE on Mac setup guide</a> ·
-  <a href="widgets/README.md">Build a widget</a>
-</p>
+What's different in Campo-Deck:
+
+- **Themes** for the whole app that widgets follow or override, one for the night, and brightness and colour temperature of the EDGE by time of day.
+- **Devices on your network** are found and paired from Settings, each trusted by its own certificate, with nothing about a single device in the app.
+- **Mac abilities for widgets**: keys that open apps or run shortcuts, focus, sensors and a mixer, without separate helper programs.
+- **Free layouts**, splits on all four sides, settings in the widget's language, and several packages installed at once.
+- **Ports and adapters** as its design: see [docs/architecture.md](docs/architecture.md).
+
+There are no ready-made downloads yet. Build it on a Mac with `scripts/package-mac.sh`. Campo-Deck never installs a Dashledge release over itself.
+
+The rest of this page comes from Dashledge and describes what both share. Its download links lead to Dashledge.
 
 <p align="center"><img src="docs/screenshots/hero.jpg" width="100%" alt="Dashledge pages for weather, Mac instruments and Mail & Calendar on a XENEON EDGE"></p>
 

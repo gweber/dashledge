@@ -627,7 +627,7 @@ fn open_window(app: &tauri::AppHandle, label: &str, open: &Open, frame: &Frame, 
     };
     let win = builder
         .on_web_resource_request(crate::widget_host::serve)
-        .title("Dashledge")
+        .title("Campo-Deck")
         .decorations(false)
         .resizable(true)
         .skip_taskbar(true)

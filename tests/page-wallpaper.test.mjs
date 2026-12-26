@@ -19,7 +19,7 @@ test('a page shows a wallpaper only for a saved picture ID, with every value in 
   assert.ok(tileAlpha('clear')<tileAlpha('tinted'));
 });
 
-test('Dashledge keeps every picture a page names, once each',()=>{
+test('Campo-Deck keeps every picture a page names, once each',()=>{
   const config=initial(),other='f'.repeat(32);
   while(config.pages.length<4)config.pages.push({...config.pages[0],id:'extra'+config.pages.length});
   config.pages[0].wallpaper={image};config.pages[1].wallpaper={image};config.pages[2].wallpaper={image:other};

@@ -387,7 +387,7 @@ fn retry_touch(app:tauri::AppHandle){sync_touch(&app);touch::retry();}
 async fn move_to_display(app:tauri::AppHandle,window:WebviewWindow)->Result<(),String>{
     if touch::edge_rect().is_none(){
         return Err(match touch::refused(){
-            Some(why)=>format!("Dashledge doesn’t fill your {why} display, so you can always get back to the desktop. Choose the Edge, or Automatic."),
+            Some(why)=>format!("Campo-Deck doesn’t fill your {why} display, so you can always get back to the desktop. Choose the Edge, or Automatic."),
             None=>"The selected display is disconnected.".into(),
         });
     }
@@ -413,7 +413,7 @@ fn ensure_main(app:&tauri::AppHandle)->Result<(),String>{
         // the app the user is typing in, so the window never activates on its own; a tap on a
         // text field brings it forward (`focus_window`).
         let win=WebviewWindowBuilder::new(app,"main",WebviewUrl::App("edge.html".into()))
-            .on_web_resource_request(widget_host::serve).title("Dashledge").decorations(false)
+            .on_web_resource_request(widget_host::serve).title("Campo-Deck").decorations(false)
             .skip_taskbar(cfg!(not(target_os = "macos")))
             .focusable(!cfg!(windows))
             .background_color(tauri::window::Color(0,0,0,255)).visible(false).build().map_err(|e|e.to_string())?;
@@ -503,7 +503,7 @@ fn open_touch_setup(window: WebviewWindow, app: tauri::AppHandle) -> Result<(), 
     #[cfg(not(windows))]
     {
         let _ = app;
-        Err("Touch setup is Windows' own; other systems set touch up in Dashledge".into())
+        Err("Touch setup is Windows' own; other systems set touch up in Campo-Deck".into())
     }
 }
 
@@ -524,7 +524,7 @@ pub(crate) fn show_settings(app: tauri::AppHandle) -> Result<(), String> {
         Some(win) => win,
         None => WebviewWindowBuilder::new(&app, "settings", WebviewUrl::App("settings.html".into()))
             .on_web_resource_request(widget_host::serve)
-            .title("Dashledge Settings")
+            .title("Campo-Deck Settings")
             .inner_size(1377., 837.)
             .prevent_overflow()
             .build()
@@ -763,7 +763,7 @@ pub fn run() {
             Ok(())
         })
         .build(tauri::generate_context!())
-        .expect("error while building Dashledge")
+        .expect("error while building Campo-Deck")
         .run(|app, event| {
             // macOS: opening Dashledge again from Finder, Launchpad or Spotlight while it
             // runs, as the way back when its menu bar icon is hidden.

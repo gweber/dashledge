@@ -159,7 +159,7 @@ test('the Edge row names the system that doesn’t see the display', () => {
   assert.match(detail('linux'), /but your computer doesn’t/);
 });
 
-test('a saved main or only display says Dashledge won’t fill it, not that it’s missing', () => {
+test('a saved main or only display says Campo-Deck won’t fill it, not that it’s missing', () => {
   const config = initial();
   const row = (refused, os) => needsYou(config, options(config, {display: {enabled: true, connected: false, refused}, os}))[0];
   assert.equal(row('main', 'windows').title, 'Choose the Edge’s display');

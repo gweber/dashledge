@@ -7,7 +7,7 @@ from openai_codex.generated.v2_all import GetAccountRateLimitsResponse, RateLimi
 
 
 def limits(binary):
-    config = CodexConfig(codex_bin=binary, client_name="dashledge", client_title="Dashledge")
+    config = CodexConfig(codex_bin=binary, client_name="dashledge", client_title="Campo-Deck")
     with CodexClient(config) as client:
         client.initialize()
         account = client.account_read({"refreshToken": False}).account

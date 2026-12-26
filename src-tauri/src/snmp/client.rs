@@ -115,8 +115,8 @@ impl Agent {
 
     async fn socket(target: SocketAddr) -> Result<UdpSocket, String> {
         let local: SocketAddr = if target.is_ipv4() { "0.0.0.0:0".parse().unwrap() } else { "[::]:0".parse().unwrap() };
-        let socket = UdpSocket::bind(local).await.map_err(|_| "Dashledge couldn’t open an SNMP socket.")?;
-        socket.connect(target).await.map_err(|_| "Dashledge couldn’t reach the device.")?;
+        let socket = UdpSocket::bind(local).await.map_err(|_| "Campo-Deck couldn’t open an SNMP socket.")?;
+        socket.connect(target).await.map_err(|_| "Campo-Deck couldn’t reach the device.")?;
         Ok(socket)
     }
 
@@ -141,7 +141,7 @@ impl Agent {
         let socket = Self::socket(target).await?;
         let mut buf = vec![0u8; ber::MAX_MESSAGE];
         for _ in 0..=opts.retries {
-            socket.send(request).await.map_err(|_| "Dashledge couldn’t reach the device.")?;
+            socket.send(request).await.map_err(|_| "Campo-Deck couldn’t reach the device.")?;
             let deadline = Instant::now() + opts.timeout;
             let mut strays = 0;
             while strays < MAX_STRAYS {

@@ -4,7 +4,7 @@ import {permissionSummary, grantSummary} from '../ui/package-manifest.js';
 
 const sonos = {apiVersion: 2, discover: {bonjour: '_sonos._tcp', port: 1400, schemes: ['http', 'ws'], household: 'hhid'},
   connector: {entry: 'connector.js', hosts: []}};
-const line = 'Finds Sonos devices on your network by itself and reaches them on port 1400, with no connection to add. It can’t reach any other device, and Dashledge never sends it a credential.';
+const line = 'Finds Sonos devices on your network by itself and reaches them on port 1400, with no connection to add. It can’t reach any other device, and Campo-Deck never sends it a credential.';
 
 test('the install sheet says which devices a widget finds, and on which port', () => {
   const lines = permissionSummary(sonos);

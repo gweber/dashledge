@@ -67,7 +67,7 @@
     };
   }
   let state = {instanceID: '', touchMode: false, displayName: '',
-    theme: {mode: 'dark', id: 'dashledge', name: 'Dashledge', primary: '#edf0e6', accent: '#f88d4f',
+    theme: {mode: 'dark', id: 'dashledge', name: 'Campo-Deck', primary: '#edf0e6', accent: '#f88d4f',
       background: '#0c0e0e', surface: '#141817', line: '#343936', track: '#242a2a', radius: 15, font: '-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif'}};
   const subscribers = new Set(), pending = new Map(), dataListeners = new Set(), metricListeners = new Set(), refreshListeners = new Set();
   let latest = null, metrics = null, metricsWanted = false;
@@ -352,7 +352,7 @@
     if (!suggest || m.event !== 'input') return;
     let answer;
     try { answer = await suggest(String(m.text ?? '')); }
-    catch (error) { console.warn('Dashledge: keyboard suggest', error?.message || error); answer = []; }
+    catch (error) { console.warn('Campo-Deck: keyboard suggest', error?.message || error); answer = []; }
     if (suggester !== suggest) return;
     const list = Array.isArray(answer) ? answer : Array.isArray(answer?.items) ? answer.items : [];
     const items = list.slice(0, 10).map(item => ({id: typeof item?.id === 'number' ? item.id : String(item?.id ?? ''),
@@ -373,7 +373,7 @@
       if (!metricsWanted) {
         metricsWanted = true;
         api.command('mac.subscribe').then(first => { if (first && !metrics) emitMetrics(first); })
-          .catch(error => { metricsWanted = false; console.warn('Dashledge: mac.metrics', error.message); });
+          .catch(error => { metricsWanted = false; console.warn('Campo-Deck: mac.metrics', error.message); });
       }
       return () => metricListeners.delete(callback);
     },

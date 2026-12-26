@@ -154,7 +154,7 @@ char *reminders_set_completed(const char *identifier, int completed) {
     @autoreleasepool {
         EKEventStore *store = sharedStore();
         if (!canRead([EKEventStore authorizationStatusForEntityType:EKEntityTypeReminder]))
-            return encode(@{@"error":@"Allow Reminders for Dashledge in System Settings."});
+            return encode(@{@"error":@"Allow Reminders for Campo-Deck in System Settings."});
         EKCalendarItem *found = [store calendarItemWithIdentifier:[NSString stringWithUTF8String:identifier]];
         if (![found isKindOfClass:EKReminder.class]) return encode(@{@"error":@"That reminder no longer exists."});
         EKReminder *r = (EKReminder *)found;
@@ -174,7 +174,7 @@ char *reminders_add(const char *title, const char *listIdentifier, const char *d
     @autoreleasepool {
         EKEventStore *store = sharedStore();
         if (!canRead([EKEventStore authorizationStatusForEntityType:EKEntityTypeReminder]))
-            return encode(@{@"error":@"Allow Reminders for Dashledge in System Settings."});
+            return encode(@{@"error":@"Allow Reminders for Campo-Deck in System Settings."});
         NSString *wanted = [NSString stringWithUTF8String:listIdentifier];
         EKCalendar *list = wanted.length ? [store calendarWithIdentifier:wanted] : store.defaultCalendarForNewReminders;
         if (!list) return encode(@{@"error":wanted.length ? @"That list no longer exists." : @"Choose a default list in Reminders first."});

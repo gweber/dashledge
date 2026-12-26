@@ -23,7 +23,7 @@ export function slackSettings(){
   msg.setAttribute('role','status');token.type='password';token.autocomplete='off';token.placeholder='xoxp-…';
   const create=button('Create workspace app ↗',()=>{
     const url=new URL('https://api.slack.com/apps');url.searchParams.set('new_app','1');
-    url.searchParams.set('manifest_json',JSON.stringify({display_information:{name:'Dashledge'},oauth_config:{scopes:{user:scopes}}}));
+    url.searchParams.set('manifest_json',JSON.stringify({display_information:{name:'Campo-Deck'},oauth_config:{scopes:{user:scopes}}}));
     invoke('slack_open',{link:url.href}).catch(e=>msg.textContent=String(e));
   });
   const connect=button('Connect workspace',()=>save(token.value.trim()));

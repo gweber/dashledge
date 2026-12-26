@@ -69,7 +69,7 @@ mod tests {
     /// Announces a bridge from this machine and finds it, the way a real bridge is found.
     #[test]
     fn a_bridge_announced_on_the_network_is_found_by_its_host() {
-        let Some(_reg) = crate::bonjour::tests::announce("Dashledge Test Bridge", SERVICE, 22, &["SYSTYPE=SmartBridge"]) else { return };
+        let Some(_reg) = crate::bonjour::tests::announce("Campo-Deck Test Bridge", SERVICE, 22, &["SYSTYPE=SmartBridge"]) else { return };
         let found = find().unwrap();
         let me = crate::bonjour::tests::announced_host();
         assert!(found.iter().any(|b| b.host == me && b.label == "Caseta Smart Bridge"), "{me} in {found:?}");

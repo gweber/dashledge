@@ -9,7 +9,7 @@ const keys = 'plugin.local.tasten';
 const info = {apiVersion: 2, id: keys, title: 'Tasten', version: '1', origin: 'installed', sources: {min: 1, max: 1}};
 const layout = () => ({pages: [{slots: [{id: 'a', kind: keys, source: ''}, {id: 'b', kind: 'clock', source: ''}]}], sources: [], plugins: []});
 
-test('a widget with a helper in Dashledge is connected without the user', () => {
+test('a widget with a helper in Campo-Deck is connected without the user', () => {
   const config = layout();
   assert.equal(syncInstalled(config, [info]), 1);
   assert.deepEqual(config.sources, [{id: 'helper-tasten', name: '', kind: keys, address: 'http://127.0.0.1:4721/'}]);
@@ -38,7 +38,7 @@ test('a widget that names a part gets it, whoever made it', () => {
   const config = layout();
   recordPackage(config, pad);
   assert.deepEqual(config.sources, [{id: 'mac-keys-plugin.other.pad', name: '', kind: pad.id, address: 'http://keys.mac.internal/'}]);
-  assert.match(permissionSummary({...pad, view: {}}).join(' '), /Opens the apps.*Dashledge does this/);
+  assert.match(permissionSummary({...pad, view: {}}).join(' '), /Opens the apps.*Campo-Deck does this/);
   const updated = permissionSummary({...pad, view: {}, added: [{kind: 'auth', value: '{"mac":"keys"}'}]});
   assert.ok(updated[0].startsWith('New: Opens the apps'), updated.join('\n'));
   assert.ok(!updated.some(line => line.includes('Changes how it sends')), 'one line for the auth');

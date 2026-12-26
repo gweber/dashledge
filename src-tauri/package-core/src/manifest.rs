@@ -1301,7 +1301,7 @@ impl Manifest {
         let Some(min) = &self.min_app_version else { return Ok(()) };
         match (semver::Version::parse(min), release_of(app_version)) {
             (Ok(min), Some(app)) if app < min => {
-                fail(format!("This widget needs Dashledge {min} or later. Update Dashledge in About, then install it again."))
+                fail(format!("This widget needs Campo-Deck {min} or later. Update Campo-Deck in About, then install it again."))
             }
             _ => Ok(()),
         }
@@ -2147,7 +2147,7 @@ mod tests {
         assert!(mac.supports("macos") && !mac.supports("linux") && !mac.supports("windows"));
         assert!(mac.runs_on("1.0.0", "macos").is_ok());
         assert_eq!(mac.runs_on("1.0.0", "linux").unwrap_err(), "This widget runs only on macOS.");
-        assert!(!mac.supports("freebsd"), "a system Dashledge doesn't know isn't in any list");
+        assert!(!mac.supports("freebsd"), "a system Campo-Deck doesn't know isn't in any list");
         assert_eq!(serde_json::to_value(&mac).unwrap()["platforms"], json!(["macos"]));
 
         raw["platforms"] = json!(["macos", "linux"]);

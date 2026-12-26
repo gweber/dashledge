@@ -128,7 +128,7 @@ pub fn household_ok(household: &str) -> bool {
 /// The method and its arguments as the body's XML, checked against `METHODS`.
 fn body(method: &str, args: &Json) -> Result<String, String> {
     let (name, params) = METHODS.iter().find(|(m, _)| *m == method).ok_or_else(|| {
-        format!("“{}” isn’t a call Dashledge sends: only {}.", method.chars().take(40).collect::<String>(), METHODS.iter().map(|(m, _)| *m).collect::<Vec<_>>().join(", "))
+        format!("“{}” isn’t a call Campo-Deck sends: only {}.", method.chars().take(40).collect::<String>(), METHODS.iter().map(|(m, _)| *m).collect::<Vec<_>>().join(", "))
     })?;
     let given = args.as_object().cloned().unwrap_or_default();
     if let Some(extra) = given.keys().find(|k| !params.iter().any(|p| matches!(p, Arg::Text(n) | Arg::Number(n) | Arg::Flag(n) if n == k))) {
@@ -378,9 +378,9 @@ fn link_code(service: &MusicService, reply: &str) -> Result<LinkCode, String> {
         return Err(format!("{name} signs in only from the Sonos app."));
     };
     if element(link, "showLinkCode") == Some("true") {
-        return Err(format!("{name} asks for a code to type in, which Dashledge can’t show yet. Sign in from the Sonos app."));
+        return Err(format!("{name} asks for a code to type in, which Campo-Deck can’t show yet. Sign in from the Sonos app."));
     }
-    let page = sign_in_page(service, &page).ok_or_else(|| format!("{name} sent a sign-in page Dashledge won’t open."))?;
+    let page = sign_in_page(service, &page).ok_or_else(|| format!("{name} sent a sign-in page Campo-Deck won’t open."))?;
     Ok(LinkCode { page, code, device: element(link, "linkDeviceId").map(unescape).unwrap_or_default() })
 }
 
@@ -536,7 +536,7 @@ pub(crate) mod tests {
         let b = body("search", &json!({"id": "tracks", "term": "<b>&", "index": 0, "count": 500})).unwrap();
         assert_eq!(b, format!("<search xmlns=\"{NS}\"><id>tracks</id><term>&lt;b&gt;&amp;</term><index>0</index><count>100</count></search>"));
         for write in ["createContainer", "deleteItem", "rateItem", "getMediaURI", "reportPlaySeconds", "refreshAuthToken", "getDeviceAuthToken"] {
-            assert!(body(write, &json!({})).unwrap_err().contains("isn’t a call Dashledge sends"), "{write}");
+            assert!(body(write, &json!({})).unwrap_err().contains("isn’t a call Campo-Deck sends"), "{write}");
         }
         assert!(body("search", &json!({"id": "x", "loginToken": "x"})).unwrap_err().contains("takes no"));
         assert!(body("search", &json!({"term": 5})).unwrap_err().contains("is text"));

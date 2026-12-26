@@ -1,7 +1,7 @@
 #!/bin/bash
 # Sign a prepared Dashledge bundle using the Hrizn identity also used by Ember.
 set -euo pipefail
-bundle="${1:?Pass the path to Dashledge.app}"
+bundle="${1:?Pass the path to Campo-Deck.app}"
 project="$(cd "$(dirname "$0")/.." && pwd)"
 contents="$bundle/Contents"
 plist="$contents/Info.plist"

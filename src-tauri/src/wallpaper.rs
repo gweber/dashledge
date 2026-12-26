@@ -52,11 +52,11 @@ fn find(dir: &Path, id: &str) -> Option<(PathBuf, &'static str)> {
 
 /// Copy an image into `dir`, named by its content, and return its ID.
 fn store(source: &Path, dir: &Path) -> Result<String, String> {
-    let size = fs::metadata(source).map_err(|_| "Dashledge couldn’t read that file.".to_string())?.len();
+    let size = fs::metadata(source).map_err(|_| "Campo-Deck couldn’t read that file.".to_string())?.len();
     if size > MAX_BYTES {
         return Err("Choose an image smaller than 25 MB.".into());
     }
-    let bytes = fs::read(source).map_err(|_| "Dashledge couldn’t read that file.".to_string())?;
+    let bytes = fs::read(source).map_err(|_| "Campo-Deck couldn’t read that file.".to_string())?;
     let (ext, _) = format(&bytes).ok_or("Choose a PNG, JPEG or WebP image.")?;
     let digest = Sha256::digest(&bytes);
     let id: String = digest[..16].iter().map(|b| format!("{b:02x}")).collect();

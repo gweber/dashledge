@@ -126,11 +126,11 @@ const titles = {
 function accountStatus(a, now, {loaded = true, offline = false} = {}) {
   const reading = !!a.at && (a.windows || []).some(w => windowState(w, now));
   if (!loaded && !offline) return {reading: false, tone: 'calm', title: 'Checking…', detail: 'Reading accounts on this Mac'};
-  if (offline && !reading) return {reading: false, tone: 'alert', title: 'Monitor stopped', detail: 'Dashledge will reconnect on its own.'};
+  if (offline && !reading) return {reading: false, tone: 'alert', title: 'Monitor stopped', detail: 'Campo-Deck will reconnect on its own.'};
   if (a.state === 'checking' && !reading) return {reading: false, tone: 'calm', title: 'Checking…', detail: 'Reading this account'};
   if (reading) {
     const old = a.stale || offline || now - a.at > OLD_READING;
-    const detail = a.stale ? a.message || '' : offline ? 'Dashledge will reconnect on its own.' : '';
+    const detail = a.stale ? a.message || '' : offline ? 'Campo-Deck will reconnect on its own.' : '';
     return {reading, tone: old ? 'warn' : 'calm', title: (old ? 'Last reading ' : 'Updated ') + ago(a.at, now), detail};
   }
   return {reading, tone: ['limited', 'error'].includes(a.state) ? 'warn' : 'alert',

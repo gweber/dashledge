@@ -191,7 +191,7 @@ static NSDictionary *setFavorite(id identifier,BOOL favorite){
     PHAsset *asset=[PHAsset fetchAssetsWithLocalIdentifiers:@[identifier] options:imageOptions()].firstObject;
     if(!asset)return failure(@"That photo is no longer in your library.");
     if(![asset canPerformEditOperation:PHAssetEditOperationProperties])
-        return failure(asset.sourceType==PHAssetSourceTypeCloudShared?@"Photos in shared albums can’t be marked as Favorites.":@"Photos won’t let Dashledge change this photo.");
+        return failure(asset.sourceType==PHAssetSourceTypeCloudShared?@"Photos in shared albums can’t be marked as Favorites.":@"Photos won’t let Campo-Deck change this photo.");
     if(asset.favorite==favorite)return @{@"favorite":@(favorite)};
     NSError *error=nil;
     BOOL ok=[PHPhotoLibrary.sharedPhotoLibrary performChangesAndWait:^{

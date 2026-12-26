@@ -11,7 +11,7 @@ import {updateView} from './update-status.js';
 export function installCopy(method) {
   if (method === 'package') return {
     button: 'Install and Relaunch',
-    note: 'Your system asks for your password to install the new version, then Dashledge reopens. Your pages, widgets and connections stay as they are.',
+    note: 'Your system asks for your password to install the new version, then Campo-Deck reopens. Your pages, widgets and connections stay as they are.',
     starting: 'Starting the update…',
   };
   if (method === 'page') return {
@@ -21,7 +21,7 @@ export function installCopy(method) {
   };
   return {
     button: 'Install and Relaunch',
-    note: 'Installing quits Dashledge and opens the new version. Your pages, widgets and connections stay as they are.',
+    note: 'Installing quits Campo-Deck and opens the new version. Your pages, widgets and connections stay as they are.',
     starting: 'Starting the update…',
   };
 }
@@ -41,7 +41,7 @@ let installing = false;
 function release(entry) {
   const box = el('article', 'release');
   const head = el('div', 'release-head');
-  head.append(el('strong', '', 'Dashledge ' + entry.version));
+  head.append(el('strong', '', 'Campo-Deck ' + entry.version));
   const date = releaseDate(entry.date);
   if (date) { const time = el('time', '', date); time.dateTime = entry.date; head.append(time); }
   box.append(head);
@@ -59,14 +59,14 @@ function release(entry) {
 function show(offer) {
   if (!offer) {
     $('update-title').textContent = 'No update is waiting';
-    $('update-sub').textContent = 'Dashledge checks for updates at launch and daily.';
+    $('update-sub').textContent = 'Campo-Deck checks for updates at launch and daily.';
     $('update-releases').append(el('p', 'empty', 'Nothing to install right now.'));
     $('update-warning').hidden = true;
     $('update-skip').hidden = $('update-install').hidden = true;
     $('update-later').textContent = 'Close';
     return;
   }
-  $('update-title').textContent = `Dashledge ${offer.version} is available`;
+  $('update-title').textContent = `Campo-Deck ${offer.version} is available`;
   const size = downloadSize(offer.size);
   $('update-sub').textContent = `You have ${offer.current}.` + (size ? ` The download is ${size}.` : '');
   $('update-releases').replaceChildren(...offer.releases.map(release));

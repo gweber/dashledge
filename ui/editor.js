@@ -1172,8 +1172,8 @@ function connectionsTab(){
   const testAll=button('Test all',async()=>{testAll.disabled=true;try{await Promise.all(tests.map(t=>t.test()))}finally{testAll.disabled=false}});
   testAll.disabled=!config.sources.length;
   main.append(heading('Connections',row(testAll,decorated('Add connection',addConnection,'plus','primary'))));
-  main.append(el('p','detail-description',onMac?'Everything Dashledge can reach: your servers, shared accounts, and what macOS lets it read. Credentials stay in Dashledge’s encrypted store on this Mac.'
-    :'Everything Dashledge can reach: your servers and shared accounts. Credentials stay in Dashledge’s encrypted store on this computer.'));
+  main.append(el('p','detail-description',onMac?'Everything Campo-Deck can reach: your servers, shared accounts, and what macOS lets it read. Credentials stay in Campo-Deck’s encrypted store on this Mac.'
+    :'Everything Campo-Deck can reach: your servers and shared accounts. Credentials stay in Campo-Deck’s encrypted store on this computer.'));
   const titleOf=kind=>widgetInfo(config,kind)?.title||titles[kind]||kind;
   // Servers.
   const servers=panel('Servers'),groups=serverGroups(config,titleOf);
@@ -1237,7 +1237,7 @@ function connectionsTab(){
         const what=g.count+' '+(g.count===1?'device':'devices')+(groups.length>1?' · system '+g.household.slice(-6):'');
         details.append(button(titleOf(kind),()=>widgetSettings(kind),'market-open service-name'),el('small','sub',what+' · found automatically, no connection to add'),el('small','sub',g.names.join(', ')));
         line.append(tag(kind),details);return line;
-      }):[el('p','sub',onMac?'Nothing found yet. This Mac must be on the same network, and macOS must allow Dashledge to find devices on your local network.':'Nothing found yet. This computer must be on the same network.')]));
+      }):[el('p','sub',onMac?'Nothing found yet. This Mac must be on the same network, and macOS must allow Campo-Deck to find devices on your local network.':'Nothing found yet. This computer must be on the same network.')]));
     };
     const load=(again)=>invoke('discovered_devices',{service:d.bonjour,household:d.household||null}).then(list=>{if(!box.isConnected)return;show(list);if(!list.length&&again)setTimeout(()=>load(false),3000)}).catch(e=>{badge.textContent='Couldn’t look';body.replaceChildren(el('p','sub',String(e)))});
     load(true);servers.append(box);
@@ -1255,7 +1255,7 @@ function connectionsTab(){
         const line=el('div','service-row'),details=el('div','service-identity'),actions=el('div','service-actions'),health=el('small','service-health');
         details.append(button(titleOf(kind),()=>widgetSettings(kind),'market-open service-name'),
           el('small','sub',nameOf(s.service)+' · signed in'+(systems>1?' · system '+s.household.slice(-6):'')),
-          el('small','sub','Search only. Dashledge keeps the sign-in; the widget never sees it.'),health);
+          el('small','sub','Search only. Campo-Deck keeps the sign-in; the widget never sees it.'),health);
         const out=button('Disconnect',async()=>{
           out.disabled=true;health.textContent='';
           try{await invoke('music_sign_out',{kind,service:s.service,household:s.household});load()}
@@ -1318,7 +1318,7 @@ function connectionsTab(){
   accessBadge.setAttribute('role','status');
   accessHead.append(el('h2','','Mac access'),accessBadge);
   list.append(el('p','sub','Checking with macOS…'));
-  access.append(accessHead,list,el('small','sub access-foot','Open goes to that pane of Privacy & Security. Dashledge checks again when you come back to this window.'));
+  access.append(accessHead,list,el('small','sub access-foot','Open goes to that pane of Privacy & Security. Campo-Deck checks again when you come back to this window.'));
   const items=MAC_ACCESS.filter(item=>!item.kinds||item.kinds.some(k=>installed(config,k)));
   const featureNames={directTouch:'Direct touch',dockLock:'Keep the Dock off the Edge'};
   const who=item=>item.kinds?tag(item.kinds.find(k=>installed(config,k))||item.kinds[0]):(()=>{const t=el('span','kind-icon');t.append(icon('display'));return t})();
@@ -1332,7 +1332,7 @@ function connectionsTab(){
       const needs=el('div','access-needs');
       for(const {item} of g.off){
         const r=el('div','access-need'),text=el('div','access-text');
-        text.append(el('strong','',item.use+' can’t work'),el('small','',nameOf(item,answer)+' is off for Dashledge in System Settings.'));
+        text.append(el('strong','',item.use+' can’t work'),el('small','',nameOf(item,answer)+' is off for Campo-Deck in System Settings.'));
         r.append(who(item),text,openButton(item,answer,true));needs.append(r);
       }
       parts.push(needs);
@@ -1593,7 +1593,7 @@ async function removeUnpackedFolder(path,kind,done){
   const what=folder.installed?'The installed version of '+title+' runs again'+(count?' in its '+sections+'.':'.')
     :count?'Its '+sections+' stay on your pages and show it as missing until you load the folder again or install '+title+'.'
     :title+' isn’t used on any pages.';
-  formDialog('Remove '+title+' from Studio?',[el('p','',what),el('p','sub','Dashledge stops loading and watching this folder. The folder and its files stay on disk:'),el('code','endpoint',path)],async()=>{
+  formDialog('Remove '+title+' from Studio?',[el('p','',what),el('p','sub','Campo-Deck stops loading and watching this folder. The folder and its files stay on disk:'),el('code','endpoint',path)],async()=>{
     const result=await invoke('remove_unpacked_package',{path});
     const gone=result.id||id;
     if(result.active)result.active=localizedPackage(result.active);
@@ -1916,7 +1916,7 @@ function overviewTab(){
     ()=>{chosen=showing.id;index=0;go('Layouts')});
   const waiting=marketState.view?marketState.view.plugins.filter(p=>p.update).length:null;
   const updateLine=el('small','sub',updateSummary(updateState));updateLine.setAttribute('role','status');
-  const app=card('Dashledge',appVersion?'Version '+appVersion:'Dashledge',updateLine,
+  const app=card('Campo-Deck',appVersion?'Version '+appVersion:'Campo-Deck',updateLine,
     waiting===null?['Checking widgets','muted']:waiting?[waiting+(waiting===1?' widget update':' widget updates')+' waiting','accent']:['Widgets up to date','ok'],()=>go('Updates'));
   invoke('update_status').then(status=>{updateState=status;if(updateLine.isConnected)updateLine.textContent=updateSummary(status)}).catch(()=>{});
   const cards=el('div','overview-cards');cards.append(edge,pages,app);main.append(cards);
@@ -2040,7 +2040,7 @@ function openPinSheet(preset={},after=()=>{}){
   };
   spaces.addEventListener('change',paintSpaces);
   const note=el('p','pin-note',readable?'It starts in the same spot on each Space. Move it with ⌥ Option-drag on any Space, and only that Space changes. Full-screen apps’ Spaces can’t show it.'
-    :'This Mac doesn’t let Dashledge read its Spaces, so a pin shows on every Space.');
+    :'This Mac doesn’t let Campo-Deck read its Spaces, so a pin shows on every Space.');
   const spacesField=el('div','field');spacesField.append(el('span','','Spaces'),spaces,note);
   // Button groups sit in a plain container: inside a <label>, a click on one button
   // would also click the first.
@@ -2177,8 +2177,8 @@ function desktopCard(){
     signature=next;
     paintAbout();
     badge.textContent=badgeText(pins,list);badge.className='market-badge'+(pins.length?' ok':'');
-    unreadable.textContent=onMac?(desktopPins.spaces?'':'This Mac doesn’t let Dashledge read its Spaces, so pins show on every Space.')
-      :pinAbilities().position?'':'Your desktop runs on Wayland, which places every window itself: pins sit among your other windows, and each opens where Wayland puts it. On KDE Plasma, Sway, Hyprland and other desktops with layer shell, install gtk-layer-shell and reopen Dashledge to keep pins on the desktop.';
+    unreadable.textContent=onMac?(desktopPins.spaces?'':'This Mac doesn’t let Campo-Deck read its Spaces, so pins show on every Space.')
+      :pinAbilities().position?'':'Your desktop runs on Wayland, which places every window itself: pins sit among your other windows, and each opens where Wayland puts it. On KDE Plasma, Sway, Hyprland and other desktops with layer shell, install gtk-layer-shell and reopen Campo-Deck to keep pins on the desktop.';
     const cols=columns(pins,list).filter(c=>(desktopPins.spaces||c.key==='every'||c.pins.length)&&(c.key!==''||c.pins.length));
     // The Desktop the tray adds to: the one chosen, else the one in front.
     if(!cols.some(c=>c.key===deskTarget&&c.key!==''))deskTarget=(cols.find(c=>c.current)||cols.find(c=>c.key!==''))?.key||'every';
@@ -2299,7 +2299,7 @@ function displayTab(){
       getSelection()?.selectAllChildren(code);notice('Select the command and copy it.')}));
     const block=el('div','desk-access');
     block.append(el('strong','','Touch panel access'),
-      el('small','sub','Linux lets only some programs read a touchscreen directly. The .deb and .rpm packages allow it for the Edge. With the AppImage, or another panel, run this once in a terminal. Dashledge picks the panel up within a few seconds:'),
+      el('small','sub','Linux lets only some programs read a touchscreen directly. The .deb and .rpm packages allow it for the Edge. With the AppImage, or another panel, run this once in a terminal. Campo-Deck picks the panel up within a few seconds:'),
       code,copy);
     permission.replaceChildren(block);
   };
@@ -2345,17 +2345,17 @@ function displayTab(){
     touchPick.replaceChildren(line('Touchscreen',pick,'Automatic is the Edge’s own panel, never another one.'));
   };
   const another=el('details','desk-more');another.append(el('summary','','Using another touch monitor?'),
-    el('p','sub','Choose its screen under Display above and its panel under Touchscreen. Dashledge’s pages are laid out for the Edge’s wide 32:9 shape, so on another shape they show smaller, with empty bands; full-screen widgets fill the display.'));
+    el('p','sub','Choose its screen under Display above and its panel under Touchscreen. Campo-Deck’s pages are laid out for the Edge’s wide 32:9 shape, so on another shape they show smaller, with empty bands; full-screen widgets fill the display.'));
   const testRow=el('div','desk-line desk-test');testRow.append(tapLine,tryTouch);
   const stuck=el('div','desk-stuck');stuck.append(status,retry);
   // Direct touch takes the panel over: through macOS on the Mac, with an evdev grab on Linux.
   if(onMac||system==='linux')touch.append(cardHead('Touch',touchBadge),
-    line('Direct touch',preference('directTouch','checkbox'),onMac?'Taps go to Dashledge; your Mac’s pointer stays where it is.':'Taps go to Dashledge; your pointer stays where it is, and no other window sees them.'),
+    line('Direct touch',preference('directTouch','checkbox'),onMac?'Taps go to Campo-Deck; your Mac’s pointer stays where it is.':'Taps go to Campo-Deck; your pointer stays where it is, and no other window sees them.'),
     touchPick,permission,stuck,testRow,another);
   // On Windows the panel stays the system's touchscreen: the card checks that Windows maps it
   // to the Edge and offers Windows' own setup when it doesn't.
   else if(system==='windows')touch.append(cardHead('Touch',touchBadge),
-    el('p','sub','The Edge’s panel stays Windows’ own touchscreen. A tap on the Edge goes to Dashledge without taking the keyboard from the app you’re typing in.'),
+    el('p','sub','The Edge’s panel stays Windows’ own touchscreen. A tap on the Edge goes to Campo-Deck without taking the keyboard from the app you’re typing in.'),
     permission,touchPick,testRow,another);
   else touch.append(cardHead('Touch',touchBadge),el('p','sub','Here the Edge’s panel works as an ordinary touchscreen, so a tap goes to whatever is under it.'),
     el('p','sub','If taps land on the wrong display, map the touchscreen to the Edge in your desktop’s display or touchscreen settings.'));
@@ -2381,7 +2381,7 @@ function displayTab(){
     if(v.stale)parts.push(el('p','sub',v.stale));
     if(v.fixes.length)parts.push(row(...v.fixes.map(f=>button(f==='displays'?'Open Displays':'Open Desktop & Dock',pane(f),'primary'))));
     dockLayout.replaceChildren(...parts);
-    dockPermission.replaceChildren(permissionRow(v.permission,'Lets Dashledge hold the pointer back from the Edge’s edge.','dockControl',accessValue(signals.access||{},'dockControl')));
+    dockPermission.replaceChildren(permissionRow(v.permission,'Lets Campo-Deck hold the pointer back from the Edge’s edge.','dockControl',accessValue(signals.access||{},'dockControl')));
     dockWhy.textContent=permissionText(v.permission);
     const items=dockLockLimits(v.permission);
     if(limitList.childElementCount!==items.length||limitList.firstChild?.textContent!==items[0])limitList.replaceChildren(...items.map(t=>el('li','',t)));
@@ -2415,18 +2415,18 @@ function displayTab(){
       const edge=isEdge(x),off=covers(x,d),b=button('',()=>{if(!edge&&!off)choose(x.id,d)},'desk-display'+(edge?' edge':'')+(x.main?' main':''));
       if(off)b.disabled=true;
       Object.assign(b.style,{left:pct(x.x-minX,w),top:pct(x.y-minY,h),width:pct(x.width,w),height:pct(x.height,h)});
-      const name=el('span','desk-display-name',edge&&d.enabled?'Dashledge':x.name),meta=el('small','',x.width+' × '+x.height+(x.main?' · main':''));
+      const name=el('span','desk-display-name',edge&&d.enabled?'Campo-Deck':x.name),meta=el('small','',x.width+' × '+x.height+(x.main?' · main':''));
       b.append(name,meta);b.dataset.display=x.id;
-      b.setAttribute('aria-label',x.name+(x.main?', main display':'')+(edge?', Dashledge shows here':off?', Dashledge doesn’t fill it':', show Dashledge here'));
+      b.setAttribute('aria-label',x.name+(x.main?', main display':'')+(edge?', Campo-Deck shows here':off?', Campo-Deck doesn’t fill it':', show Campo-Deck here'));
       if(edge)b.setAttribute('aria-current','true');
       // The Dock on the main display, and the line Dashledge holds the pointer back from.
       if(x.main&&v)b.append(el('i','desk-dock '+v.side));
       if(edge&&v?.state==='active')b.classList.add('held');
       box.append(b);
     }
-    const caption=el('p','sub desk-map-caption','Your displays, as '+systemName+' arranges them. '+(shown.some(x=>!covers(x,d))?'Click one to show Dashledge there.':'Connect the Edge to show Dashledge on it.'));
+    const caption=el('p','sub desk-map-caption','Your displays, as '+systemName+' arranges them. '+(shown.some(x=>!covers(x,d))?'Click one to show Campo-Deck there.':'Connect the Edge to show Campo-Deck on it.'));
     const held=v?.state==='active'&&shown.some(isEdge),mainName=shown.find(x=>x.main)?.name||'your main display';
-    const legend=el('p','sub desk-map-legend',held?'The dashed line is where Dashledge holds the pointer back, so the Dock stays on '+mainName+'.':'');
+    const legend=el('p','sub desk-map-legend',held?'The dashed line is where Campo-Deck holds the pointer back, so the Dock stays on '+mainName+'.':'');
     map.replaceChildren(caption,box,legend);
     outlinePins(box,shown);
   };
@@ -2450,7 +2450,7 @@ function displayTab(){
     drawTouchPick(d);
     if(onMac){
       drawDock(d);
-      permission.replaceChildren(permissionRow('Input Monitoring','How macOS lets Dashledge read the touch panel.','inputMonitoring',accessValue(signals.access||{},'inputMonitoring')));
+      permission.replaceChildren(permissionRow('Input Monitoring','How macOS lets Campo-Deck read the touch panel.','inputMonitoring',accessValue(signals.access||{},'inputMonitoring')));
     }else if(system==='linux')drawLinuxAccess(d,prefs);
     else if(system==='windows')drawWindowsMapping(d);
     const next=JSON.stringify([d.displays,d.edgeAt,d.enabled,d.connected,d.size,prefs.display,dockView?.state,dockView?.side,desktopPins.pins,desktopPins.spaces?.active]);
@@ -2460,8 +2460,8 @@ function displayTab(){
     const toggle=button('',()=>output(!d.enabled),'desk-switch'+(d.enabled?' on':''));
     toggle.setAttribute('role','switch');toggle.setAttribute('aria-checked',String(d.enabled));toggle.setAttribute('aria-label','Show on the Edge');
     const title=!d.enabled?'Edge off':d.connected?'On the Edge':'Waiting for the Edge';
-    const where=el('p','desk-where',!d.enabled?'Dashledge isn’t using the Edge. The display and its touch are free for '+systemName+'. Settings and the window preview keep working.'
-      :d.connected?'Dashledge fills the Edge'+(d.size?' at '+d.size:'')+'.':'Waiting for the display. Connect it, or choose another below.');
+    const where=el('p','desk-where',!d.enabled?'Campo-Deck isn’t using the Edge. The display and its touch are free for '+systemName+'. Settings and the window preview keep working.'
+      :d.connected?'Campo-Deck fills the Edge'+(d.size?' at '+d.size:'')+'.':'Waiting for the display. Connect it, or choose another below.');
     where.setAttribute('role','status');
     const head=el('div','desk-title');const words=el('div');words.append(el('h2','',title),where);head.append(words,toggle);
     const options=[['','Automatic · XENEON EDGE'],...d.displays.map(x=>[x.id,x.name+' · '+x.width+' × '+x.height+(covers(x,d)?' · '+(x.main?'main display':'only display'):'')])];
@@ -2471,7 +2471,7 @@ function displayTab(){
     const target=select(options,selected,v=>choose(v,d));target.id='output-screen';
     for(const option of target.options){const x=d.displays.find(m=>m.id===option.value);if(x&&covers(x,d)&&option.value!==selected)option.disabled=true}
     const chosen=d.displays.find(m=>m.id===selected);
-    if(d.enabled&&chosen&&covers(chosen,d))where.textContent='Dashledge doesn’t fill '+(chosen.main?'your main display':'your only display')+', so you can always get back to '+systemName+'. Choose the Edge, or Automatic.';
+    if(d.enabled&&chosen&&covers(chosen,d))where.textContent='Campo-Deck doesn’t fill '+(chosen.main?'your main display':'your only display')+', so you can always get back to '+systemName+'. Choose the Edge, or Automatic.';
     state.replaceChildren(head,line('Display',target),line('Orientation',orient),el('small','sub','Rotated the Edge? Also set its rotation in '+(onMac?'macOS Displays settings':system==='windows'?'Windows display settings':systemName+'’s display settings')+'.'));
   };
   const refresh=()=>Promise.all([invoke('display_info'),(onMac?invoke('mac_access').catch(()=>signals.access):null),reloadPins().catch(()=>desktopPins)])
@@ -2609,7 +2609,7 @@ function appearanceTab(){
 function updatesTab(){
   main.append(heading('Updates & about'));
   loadCatalogQuietly();
-  const app=panel('Dashledge'),widgets=panel('Widgets from the Plugin Directory'),about=el('div','general-column about-column');
+  const app=panel('Campo-Deck'),widgets=panel('Widgets from the Plugin Directory'),about=el('div','general-column about-column');
   // The status line and bar follow update_status: quickly while a check or download runs
   // (including the automatic one), slowly otherwise.
   const updateText=el('small','update-status sub');updateText.setAttribute('role','status');
@@ -2633,13 +2633,13 @@ function updatesTab(){
     updateRunning=false;poll();
   });
   show(updateState);poll();
-  const version=el('div','update-version');version.append(el('strong','',appVersion?'Version '+appVersion:'Dashledge'),updateText,bar);
+  const version=el('div','update-version');version.append(el('strong','',appVersion?'Version '+appVersion:'Campo-Deck'),updateText,bar);
   // updater.rs `update_method`: most copies install an update in place; a .deb or .rpm asks
   // for the password; a copy run from a folder downloads it from its release page.
   const updateCopy={
-    replace:['Install Dashledge updates automatically','Checks at launch and daily. Dashledge reopens after installing an update.'],
-    package:['Install Dashledge updates automatically','Checks at launch and daily. Installing asks for your password, then Dashledge reopens.'],
-    page:['Check for Dashledge updates automatically','Checks at launch and daily. A new version downloads from its release page.'],
+    replace:['Install Campo-Deck updates automatically','Checks at launch and daily. Campo-Deck reopens after installing an update.'],
+    package:['Install Campo-Deck updates automatically','Checks at launch and daily. Installing asks for your password, then Campo-Deck reopens.'],
+    page:['Check for Campo-Deck updates automatically','Checks at launch and daily. A new version downloads from its release page.'],
   };
   const updateAuto=settingRow(updateCopy.replace[0],preference('autoUpdates','checkbox')),updateSub=el('small','sub',updateCopy.replace[1]);
   invoke('update_method').then(method=>{const [label,sub]=updateCopy[method]||updateCopy.page;updateAuto.querySelector('label').textContent=label;updateSub.textContent=sub}).catch(()=>{});
@@ -2651,7 +2651,7 @@ function updatesTab(){
   const loginLabel=onMac?'Open at Login':system==='windows'?'Start with Windows':'Start at Login';
   const icon=onMac?'in the menu bar':system==='windows'?'beside the clock':'in the system tray';
   app.append(el('div','setting-row update-row'),updateAuto,updateSub,
-    settingRow(loginLabel,login),el('small','sub','Dashledge opens when you sign in and waits for the Edge, with its icon '+icon+'. Open Dashledge again at any time to bring back Settings.'));
+    settingRow(loginLabel,login),el('small','sub','Campo-Deck opens when you sign in and waits for the Edge, with its icon '+icon+'. Open Campo-Deck again at any time to bring back Settings.'));
   app.querySelector('.update-row').append(version,check);
   const widgetAuto=el('input');widgetAuto.type='checkbox';widgetAuto.id='pref-marketAutoUpdate';widgetAuto.disabled=true;
   invoke('marketplace_auto_update').then(on=>{widgetAuto.checked=on;widgetAuto.disabled=false}).catch(e=>notice(String(e)));
@@ -2709,10 +2709,10 @@ function studioTab(){
     }
   }).catch(e=>folders.append(el('p','form-error',e.message||String(e))));
   const file=panel('Install a package file',el('p','sub','A ZIP from an author or from the dashledge-package tool. It shows as Unverified until it comes from the Plugin Directory.'),row(install));
-  const publish=panel('Publish',el('p','sub','Open an unpacked widget’s page and choose Submit to Plugin Directory. Dashledge packs it with the same rules as the registry’s checker and tells you what to do next.'));
+  const publish=panel('Publish',el('p','sub','Open an unpacked widget’s page and choose Submit to Plugin Directory. Campo-Deck packs it with the same rules as the registry’s checker and tells you what to do next.'));
   const speak=panel('Speaking aloud');
   const code=el('pre','voice-code');
-  code.textContent='// widget.json\n"permissions": ["speech"]\n\n// view\nconst result = await Dashledge.speech.say(\'Your export is ready\');\n// {spoken: true}, or {spoken: false, reason}:\n//   unavailable  natural voices aren’t installed\n//   muted        the user muted Dashledge’s voice\n//   quiet        it’s quiet hours\n//   busy         another line was said in the last second\nDashledge.speech.stop();';
+  code.textContent='// widget.json\n"permissions": ["speech"]\n\n// view\nconst result = await Dashledge.speech.say(\'Your export is ready\');\n// {spoken: true}, or {spoken: false, reason}:\n//   unavailable  natural voices aren’t installed\n//   muted        the user muted Campo-Deck’s voice\n//   quiet        it’s quiet hours\n//   busy         another line was said in the last second\nDashledge.speech.stop();';
   speak.append(el('p','','Any widget, bundled or installed, can speak by declaring the speech permission. It speaks in the voice and at the volume chosen in Voice. A widget never picks either, and must still show anything important on screen.'),code,
     el('small','sub','Details: docs/widget-packages.md (Speaking aloud) and the author guide in widgets/example/README.md.'));
   const grid=el('div','general-grid'),left=el('div','general-column'),right=el('div','general-column');
@@ -2723,9 +2723,9 @@ function studioTab(){
 function voiceTab(){
   main.append(macHeading('Voice'));
   const intro=el('section','panel voice-intro');
-  intro.append(el('h2','','Dashledge can talk'),
-    el('p','','Dashledge can say your reminders out loud when they’re due, and read out what widgets want you to hear. It speaks with Kokoro, a free, natural-sounding voice that runs entirely on '+thisComputerLower+'. What it says is never sent anywhere.'),
-    el('p','sub','Dashledge stays silent until you download the natural voices. Everything on this page applies to the whole app.'));
+  intro.append(el('h2','','Campo-Deck can talk'),
+    el('p','','Campo-Deck can say your reminders out loud when they’re due, and read out what widgets want you to hear. It speaks with Kokoro, a free, natural-sounding voice that runs entirely on '+thisComputerLower+'. What it says is never sent anywhere.'),
+    el('p','sub','Campo-Deck stays silent until you download the natural voices. Everything on this page applies to the whole app.'));
   const install=panel('Natural voices'),choose=panel('Voice and volume'),quiet=panel('Quiet hours');
   const how=panel('How it works'),who=panel('What can speak');
   let timer=0,data=null;
@@ -2741,7 +2741,7 @@ function voiceTab(){
     const state=el('div','voice-natural'),text=el('div','voice-natural-text');
     // No speech runtime is published for this processor (an Intel Mac, a 32-bit system).
     if(!natural.available&&!ready){
-      text.append(el('strong','','Not available'),el('small','sub','The speech engine isn’t made for '+thisComputerLower+'’s processor, so Dashledge can’t speak here.'));
+      text.append(el('strong','','Not available'),el('small','sub','The speech engine isn’t made for '+thisComputerLower+'’s processor, so Campo-Deck can’t speak here.'));
       state.append(text);
       install.replaceChildren(el('h2','','Natural voices'),state);
       choose.hidden=quiet.hidden=true;
@@ -2757,7 +2757,7 @@ function voiceTab(){
     else if(ready)state.append(button('Remove',async()=>{try{await invoke('voice_remove');await load()}catch(e){notice(String(e))}}));
     else state.append(button(status.state==='failed'?'Try again':'Download',()=>{invoke('voice_install').then(load).catch(e=>{notice(String(e));load()});setTimeout(load,300)},'primary'));
     install.replaceChildren(el('h2','','Natural voices'),state,
-      el('small','sub','Kokoro-82M and the sherpa-onnx speech engine are open source (Apache 2.0). Dashledge downloads them from the project’s official GitHub releases and checks every file before using it. Remove deletes them all.'));
+      el('small','sub','Kokoro-82M and the sherpa-onnx speech engine are open source (Apache 2.0). Campo-Deck downloads them from the project’s official GitHub releases and checks every file before using it. Remove deletes them all.'));
     // Voice, volume, mute.
     const options=voices.map(x=>[x.id,x.name+' · '+(x.accent==='UK'?'British':'American')]);
     const pick=select([['','Bella · American (default)'],...options.filter(([id])=>id!=='kokoro:Bella')],v.voice==='kokoro:Bella'?'':v.voice,value=>update({voice:value}));
@@ -2766,8 +2766,8 @@ function voiceTab(){
     volume.value=Math.round(v.volume*100);volume.onchange=()=>update({volume:volume.valueAsNumber/100});
     const hear=button('Hear it',()=>invoke('voice_test',{patch:null}).catch(e=>notice(String(e))));hear.disabled=!ready;
     choose.replaceChildren(el('h2','','Voice and volume'),settingRow('Voice',pick),settingRow('Volume',volume,hear),
-      settingRow('Mute Dashledge’s voice',toggle('voice-muted',v.muted,on=>update({muted:on}))),
-      el('small','sub',ready?'Hear it says: “'+data.sample+'” Volume and mute change only Dashledge, never '+(onMac?'your Mac’s':'the system')+' volume.':'Download the natural voices to choose one.'));
+      settingRow('Mute Campo-Deck’s voice',toggle('voice-muted',v.muted,on=>update({muted:on}))),
+      el('small','sub',ready?'Hear it says: “'+data.sample+'” Volume and mute change only Campo-Deck, never '+(onMac?'your Mac’s':'the system')+' volume.':'Download the natural voices to choose one.'));
     // Quiet hours.
     const from=el('input'),until=el('input');
     for(const [input,key] of [[from,'quietStart'],[until,'quietEnd']]){
@@ -2785,7 +2785,7 @@ function voiceTab(){
     'Each line is made on '+thisComputerLower+' in about a second by the speech engine, which then closes. Nothing stays in memory between lines.',
     'Longer lines start with their first sentence while the rest is made. Reminders are prepared a minute or two early, so they play right on time.',
     'Numbers, times, money and symbols are read as words (“9:30 AM” is “nine thirty a m”). Names and words the voice doesn’t know get a pronunciation worked out from their spelling, so nothing is skipped.',
-    'Audio is a few working files that are overwritten each time and cleared when Dashledge starts. No recordings are kept.',
+    'Audio is a few working files that are overwritten each time and cleared when Campo-Deck starts. No recordings are kept.',
   ]));
   who.append(bullets([
     'Spoken reminders: turn them on with the line under the Reminders widget’s ring, and choose whether it also warns you a few minutes early.',
@@ -2821,8 +2821,8 @@ function paintNav(){
   pill.setAttribute('aria-label',needs?'Overview, '+needs+(needs===1?' item needs':' items need')+' you':'Overview');
   if(tab==='Overview')pill.setAttribute('aria-current','page');
   const menu=el('details','app-menu');menu.dataset.menu='';
-  const summary=el('summary','app-menu-toggle');summary.append(el('span','',appVersion?'Version '+appVersion:'Dashledge'),icon('chevron'));
-  summary.id='app-version';summary.setAttribute('aria-label','Dashledge menu');
+  const summary=el('summary','app-menu-toggle');summary.append(el('span','',appVersion?'Version '+appVersion:'Campo-Deck'),icon('chevron'));
+  summary.id='app-version';summary.setAttribute('aria-label','Campo-Deck menu');
   const items=el('div','app-menu-items');
   for(const [key,label,symbol] of [['Updates','Updates & about','info'],['Studio','Studio','studioFile']]){
     const b=decorated(label,()=>go(key),symbol,tab===key?'active':'');if(tab===key)b.setAttribute('aria-current','page');items.append(b);

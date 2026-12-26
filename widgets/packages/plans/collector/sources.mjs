@@ -242,8 +242,8 @@ export function message(state, profile) {
     case 'noPlan': return 'Signed in with an API key or Console account. Plan limits apply only to subscriptions.';
     case 'empty': return 'Signed in, but no plan limits were reported.';
     case 'missing': return signIn ? 'Install ' + provider + '’s command-line app on this Mac.' : claude ? 'Install Claude Code on this Mac.' : 'Install Codex or the ChatGPT app on this Mac.';
-    case 'limited': return (provider === 'Codex' ? 'OpenAI' : provider) + ' is limiting usage checks. Dashledge will retry.';
-    default: return 'Could not reach ' + provider + '. Dashledge will retry.';
+    case 'limited': return (provider === 'Codex' ? 'OpenAI' : provider) + ' is limiting usage checks. Campo-Deck will retry.';
+    default: return 'Could not reach ' + provider + '. Campo-Deck will retry.';
   }
 }
 

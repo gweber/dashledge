@@ -216,13 +216,13 @@
     }
     if (data.permission === 'request') {
       widget.dataset.state = 'permission';
-      body.replaceChildren(message('Show your reminders here', data.detail || 'macOS asks once whether Dashledge may use Reminders.',
+      body.replaceChildren(message('Show your reminders here', data.detail || 'macOS asks once whether Campo-Deck may use Reminders.',
         [['Show my Reminders', () => read(true), true]]));
       return;
     }
     if (data.permission === 'denied') {
       widget.dataset.state = 'permission';
-      body.replaceChildren(message('Reminders is off for Dashledge', data.detail || 'Turn on Dashledge in Privacy & Security › Reminders, then come back.',
+      body.replaceChildren(message('Reminders is off for Campo-Deck', data.detail || 'Turn on Campo-Deck in Privacy & Security › Reminders, then come back.',
         [['Open Privacy settings', () => host.reminders.openPrivacy().catch(e => say(String(e.message || e))), true], ['Check again', () => read()]]));
       return;
     }
@@ -419,7 +419,7 @@
     $('voiceText').textContent = missing ? 'Get the natural voices in Settings to hear reminders' : M.voiceSummary(voice);
     $('voiceLine').dataset.state = !voice.enabled ? 'off' : voice.muted || missing ? 'muted' : 'on';
     muteButton.setAttribute('aria-pressed', String(!!voice.muted));
-    muteButton.setAttribute('aria-label', voice.muted ? 'Unmute Dashledge’s voice' : 'Mute Dashledge’s voice');
+    muteButton.setAttribute('aria-label', voice.muted ? 'Unmute Campo-Deck’s voice' : 'Mute Campo-Deck’s voice');
   }
 
   // Sends only what changed; Dashledge answers with the whole saved settings.
@@ -468,8 +468,8 @@
       : 'No quiet hours';
     voiceSheet.querySelector('.rm-voice-body').dataset.off = String(!d.enabled);
     $('voiceTest').disabled = !naturalReady;
-    $('voiceHelp').textContent = naturalReady ? 'Choose the voice, volume and quiet hours in Dashledge Settings › Voice.'
-      : 'Dashledge speaks with free natural voices. Download them in Dashledge Settings › Voice to hear your reminders.';
+    $('voiceHelp').textContent = naturalReady ? 'Choose the voice, volume and quiet hours in Campo-Deck Settings › Voice.'
+      : 'Campo-Deck speaks with free natural voices. Download them in Campo-Deck Settings › Voice to hear your reminders.';
   }
 
   function closeVoice() {

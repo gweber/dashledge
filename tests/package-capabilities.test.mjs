@@ -451,7 +451,7 @@ test('clips open only with the permission, stay within the frame and close with 
 
     window.__TAURI__.core.invoke = async (cmd, args) => { calls.push([cmd, args]); return cmd === 'package_media_open' ? {url: 'https://evil.example/x'} : null; };
     await command(entry, posted, 'media.close', {url: '/widget-media/t2'});
-    assert.equal((await command(entry, posted, 'media.open', {path: 'clips/c.mp4'})).error, 'Dashledge couldn’t open that clip');
+    assert.equal((await command(entry, posted, 'media.open', {path: 'clips/c.mp4'})).error, 'Campo-Deck couldn’t open that clip');
 
     calls.length = 0;
     unregister();

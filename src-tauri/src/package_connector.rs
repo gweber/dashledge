@@ -718,7 +718,7 @@ pub(crate) async fn open_range(kind: &str, connection: Option<&Target>, auth: &A
         range: Some((from, to)) };
     let mut reply = open(kind, connection, auth, request).await?;
     if (300..400).contains(&reply.status) {
-        return Err("The server redirected the file; Dashledge doesn’t follow redirects.".into());
+        return Err("The server redirected the file; Campo-Deck doesn’t follow redirects.".into());
     }
     let (got_from, total) = match reply.status {
         206 => {
@@ -733,7 +733,7 @@ pub(crate) async fn open_range(kind: &str, connection: Option<&Target>, auth: &A
         status => return Err(format!("Server returned HTTP {status}")),
     };
     if got_from > from || (reply.status == 200 && start > RANGE_MAX) {
-        return Err("The server doesn’t answer byte ranges, so Dashledge can’t stream this file.".into());
+        return Err("The server doesn’t answer byte ranges, so Campo-Deck can’t stream this file.".into());
     }
     let size = total.ok_or("The server didn’t say how long the file is.")?;
     if start >= size {
@@ -2455,7 +2455,7 @@ mod tests {
         stop.store(true, Ordering::SeqCst);
         assert!(data["found"]["xml"].as_str().unwrap().contains("<title>Kind of Blue</title>"), "{data}");
         assert!(!data.to_string().contains("SECRET"), "the sign-in appears nowhere: {data}");
-        assert!(data["write"].as_str().unwrap().contains("isn’t a call Dashledge sends"));
+        assert!(data["write"].as_str().unwrap().contains("isn’t a call Campo-Deck sends"));
         assert!(data["other"].as_str().unwrap().contains("isn’t one this widget declares"));
         assert_eq!(data["unlinked"], "Sign in to Spotify first.");
         assert!(data["header"].as_str().unwrap().contains("takes no"));

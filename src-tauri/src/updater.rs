@@ -73,26 +73,26 @@ fn helper_line(line: &str, version: &str, size: u64) -> Option<Status> {
     match (words.next()?, words.next()) {
         ("download", Some(bytes)) => {
             let bytes: u64 = bytes.parse().ok()?;
-            let mut status = Status::new("downloading", &format!("Downloading Dashledge {version}…"));
+            let mut status = Status::new("downloading", &format!("Downloading Campo-Deck {version}…"));
             if size > 0 {
                 let done = bytes.min(size);
                 status.progress = Some(done as f64 / size as f64);
                 status.message = format!(
-                    "Downloading Dashledge {version}… {} of {}",
+                    "Downloading Campo-Deck {version}… {} of {}",
                     megabytes(done),
                     megabytes(size)
                 );
             }
             Some(status)
         }
-        ("verify", None) => Some(Status::new("verifying", &format!("Verifying Dashledge {version}…"))),
+        ("verify", None) => Some(Status::new("verifying", &format!("Verifying Campo-Deck {version}…"))),
         ("install", None) => Some(Status::new(
             "installing",
-            &format!("Installing Dashledge {version}. Dashledge will quit and reopen."),
+            &format!("Installing Campo-Deck {version}. Campo-Deck will quit and reopen."),
         )),
         ("install-package", None) => Some(Status::new(
             "installing",
-            &format!("Installing Dashledge {version}. Enter your password when your system asks, then Dashledge reopens."),
+            &format!("Installing Campo-Deck {version}. Enter your password when your system asks, then Campo-Deck reopens."),
         )),
         _ => None,
     }
@@ -186,7 +186,7 @@ fn skipped() -> Option<String> {
 }
 
 fn skip(version: &str) -> Result<(), String> {
-    let file = choices_file().ok_or("Could not find Dashledge's settings folder.")?;
+    let file = choices_file().ok_or("Could not find Campo-Deck's settings folder.")?;
     crate::general::persist_json(&file, &Choices { skipped: Some(version.to_owned()) })
 }
 
@@ -206,7 +206,7 @@ fn open_dialog() {
         let win = match handle.get_webview_window(DIALOG) {
             Some(win) => win,
             None => match WebviewWindowBuilder::new(&handle, DIALOG, WebviewUrl::App("update.html".into()))
-                .title("Dashledge Update")
+                .title("Campo-Deck Update")
                 .inner_size(560., 600.)
                 .resizable(false)
                 .minimizable(false)
@@ -265,7 +265,7 @@ fn install(version: &str, asset: &str, size: u64) -> Result<(), String> {
     let kind = crate::self_update::Install::detect();
     if kind.method() == "page" || asset.is_empty() {
         crate::open_link::open(&format!("https://github.com/dgruhin-hrizn/dashledge/releases/tag/{tag}"))?;
-        set(Status::new("available", &format!("Download Dashledge {version} from the page that opened, then install it.")));
+        set(Status::new("available", &format!("Download Campo-Deck {version} from the page that opened, then install it.")));
         return Ok(());
     }
     let shown = version.to_string();
@@ -396,7 +396,7 @@ pub async fn update_choice(window: WebviewWindow, choice: String) -> Result<(), 
         "install" => {
             let installed = tauri::async_runtime::spawn_blocking(move || {
                 let Ok(_guard) = RUNNING.try_lock() else {
-                    return Err("Dashledge is already checking for or installing an update.".to_owned());
+                    return Err("Campo-Deck is already checking for or installing an update.".to_owned());
                 };
                 install(&offer.version, &offer.asset, offer.size).map_err(failed)
             })
@@ -516,7 +516,7 @@ mod tests {
         let half = helper_line("download 24000000", "1.2.3", 48_000_000).unwrap();
         assert_eq!(half.state, "downloading");
         assert_eq!(half.progress, Some(0.5));
-        assert_eq!(half.message, "Downloading Dashledge 1.2.3… 24 MB of 48 MB");
+        assert_eq!(half.message, "Downloading Campo-Deck 1.2.3… 24 MB of 48 MB");
         let over = helper_line("download 60000000", "1.2.3", 48_000_000).unwrap();
         assert_eq!(over.progress, Some(1.0), "a longer download than the release said never passes 100%");
         let unknown = helper_line("download 5", "1.2.3", 0).unwrap();

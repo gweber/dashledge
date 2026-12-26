@@ -193,7 +193,7 @@ mod tests {
         assert!(requests[0].starts_with("POST /api/v2/auth/login ") && requests[0].contains("username=admin") && requests[0].contains("password=s3cret"));
         // CrowdSec's Local API refuses a machine sign-in without a `name/version` User-Agent.
         let agent = format!("user-agent: {}\r\n", crate::connections::USER_AGENT).to_ascii_lowercase();
-        assert!(requests[0].to_ascii_lowercase().contains(&agent), "the sign-in names Dashledge and its version: {}", requests[0]);
+        assert!(requests[0].to_ascii_lowercase().contains(&agent), "the sign-in names the app and its version: {}", requests[0]);
         forget("plugin.qbit-test", &target.account);
         assert!(STORE.lock().unwrap().failed.get(&key("plugin.qbit-test", &target.account)).is_none());
     }

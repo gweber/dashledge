@@ -50,7 +50,7 @@ export function createFeed({directory, find = findPrlctl, run: runner = run, hos
       vms = read.vms;
     } catch {
       state = 'error';
-      message = 'Dashledge couldn’t read Parallels';
+      message = 'Campo-Deck couldn’t read Parallels';
     }
     actions.settle(vms);
     const readings = await host.sample(vms).catch(() => new Map());

@@ -50,7 +50,7 @@ export function pluginStatus(plugin) {
     if (plugin.origin === 'unpacked') return {label: 'Unpacked', tone: 'muted', text: 'A folder with this ID is loaded in Studio.'};
     return {label: 'Unverified', tone: 'muted', text: 'Installed from a file, not from the Plugin Directory.'};
   }
-  if (!plugin.available) return {label: 'Needs a newer Dashledge', tone: 'muted', text: 'Update Dashledge in Updates & about to install it.'};
+  if (!plugin.available) return {label: 'Needs a newer Campo-Deck', tone: 'muted', text: 'Update Campo-Deck in Updates & about to install it.'};
   return null;
 }
 
@@ -254,7 +254,7 @@ export function renderMarketplace(ui, state) {
     if (status && (status.tone === 'danger' || status.tone === 'warning')) article.append(el('p', 'market-status ' + status.tone, status.text));
     // A bundled widget that became this plugin: its sections wait for the install.
     const moved = !plugin.installed && ui.handoff?.(plugin.id);
-    if (moved) article.append(el('p', 'market-status accent', 'Replaces Dashledge’s built-in ' + moved.title + '. Your sections and connection move over when you install it.' + (moved.note ? ' ' + moved.note : '')));
+    if (moved) article.append(el('p', 'market-status accent', 'Replaces Campo-Deck’s built-in ' + moved.title + '. Your sections and connection move over when you install it.' + (moved.note ? ' ' + moved.note : '')));
     const byline = el('div', 'card-byline');
     // The Dashledge badge already says who made it; anyone else is named.
     const first = isFirstParty(plugin.id), version = plugin.available ? 'v' + plugin.available : '';

@@ -55,7 +55,7 @@ export function openWidgetPicker({title, groups, onPick, touch = false, closeOnP
   let search;
   if (touch) {
     search = button('Search widgets', () => {
-      const sheet = openTouchKeyboard({title: searchPlaceholder, brand: 'Dashledge', icon: 'dashledge-icon.png', placeholder: 'Widget name', actionLabel: 'Done', onSubmit: () => sheet.dialog.close()});
+      const sheet = openTouchKeyboard({title: searchPlaceholder, brand: 'Campo-Deck', icon: 'dashledge-icon.png', placeholder: 'Widget name', actionLabel: 'Done', onSubmit: () => sheet.dialog.close()});
       const results = () => draw(sheet.input.value, sheet.content, item => {sheet.dialog.close(); pick(item);});
       sheet.input.addEventListener('input', results); results();
     }, 'picker-search');

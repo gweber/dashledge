@@ -28,7 +28,7 @@ export function packageFacts(manifest) {
   }
   const platforms = platformsFact(manifest.platforms);
   if (platforms) facts.push(platforms);
-  if (manifest.minAppVersion) facts.push('Needs Dashledge ' + manifest.minAppVersion + ' or later');
+  if (manifest.minAppVersion) facts.push('Needs Campo-Deck ' + manifest.minAppVersion + ' or later');
   return facts.join(' · ');
 }
 
@@ -50,9 +50,9 @@ const capabilityLines = {
   media: 'Plays video and audio clips from that connection, such as game highlights, and keeps them on ' + thisComputerLower + ' for a while.',
   stream: 'Plays live streams from that connection, such as camera video or TV channels.',
   audio: 'Plays audiobooks and podcasts from that connection through ' + thisComputerLower + ', streaming as it goes, and keeps playing when you change pages until you pause or stop it.',
-  speech: 'Speak aloud: can say things in your Dashledge voice while it’s on screen.',
+  speech: 'Speak aloud: can say things in your Campo-Deck voice while it’s on screen.',
   // web_view.rs: macOS and Windows only for now.
-  webview: 'Shows a web page you choose on the Edge, in a browser view of Dashledge’s own. Sign-ins stay in that view; the widget never sees the page, and the page can’t reach Dashledge.' +
+  webview: 'Shows a web page you choose on the Edge, in a browser view of Campo-Deck’s own. Sign-ins stay in that view; the widget never sees the page, and the page can’t reach Campo-Deck.' +
     (system === 'linux' ? ' Web pages aren’t available on Linux yet.' : ''),
 };
 
@@ -93,14 +93,14 @@ export function permissionSummary(manifest, previous = null) {
   const push = (line, isNew) => lines.push((isNew ? 'New: ' : '') + line);
   const sources = manifest.sources;
   const helper = helperFor(manifest), pair = sources?.auth?.pair;
-  if (helper) push(helper.does + '. Dashledge does this for the widget.', addedOf('connections').length || addedOf('auth').length);
+  if (helper) push(helper.does + '. Campo-Deck does this for the widget.', addedOf('connections').length || addedOf('auth').length);
   else if (sources?.max) push(sources.max === 1 ? 'Uses one connection you choose.' : 'Uses up to ' + sources.max + ' connections you choose.', addedOf('connections').length);
   if (sources?.types?.length) {
     const names = sources.types.map(type => type.label);
     push('Connects to ' + (names.length > 1 ? names.slice(0, -1).join(', ') + ' or ' + names.at(-1) : names[0]) + '.', addedOf('connectionType').length);
   }
-  if (sources?.auth === 'lutron-leap') push('Pairs with a Lutron bridge on your network. Dashledge keeps the certificate the bridge signs; the widget never sees it.', addedOf('auth').length);
-  else if (pair) push('Pairs with a device on your network when you press its button. Dashledge keeps the key and accepts only that device’s certificate; the widget never sees them.', addedOf('auth').length);
+  if (sources?.auth === 'lutron-leap') push('Pairs with a Lutron bridge on your network. Campo-Deck keeps the certificate the bridge signs; the widget never sees it.', addedOf('auth').length);
+  else if (pair) push('Pairs with a device on your network when you press its button. Campo-Deck keeps the key and accepts only that device’s certificate; the widget never sees them.', addedOf('auth').length);
   else if (addedOf('auth').length && !helper) push('Changes how it sends your saved key or sign-in to that connection.', true);
   if (manifest.data?.length) push('Reads ' + manifest.data.length + (manifest.data.length === 1 ? ' route' : ' routes') + ' from that connection.', addedOf('data').length);
   if (manifest.actions?.length) push('Can send ' + manifest.actions.length + (manifest.actions.length === 1 ? ' action' : ' actions') + ' to that connection when you tap.', addedOf('action').length);
@@ -113,7 +113,7 @@ export function permissionSummary(manifest, previous = null) {
   }
   if (manifest.discover?.bonjour) {
     const what = DEVICE_NAMES[manifest.discover.bonjour] || 'compatible';
-    push(`Finds ${what} devices on your network by itself and reaches them on port ${manifest.discover.port}, with no connection to add. It can’t reach any other device, and Dashledge never sends it a credential.`, addedOf('discover').length);
+    push(`Finds ${what} devices on your network by itself and reaches them on port ${manifest.discover.port}, with no connection to add. It can’t reach any other device, and Campo-Deck never sends it a credential.`, addedOf('discover').length);
   }
   if (addedOf('command').length) push('Adds commands its view can run: ' + addedOf('command').join(', ') + '.', true);
   if (manifest.collector) lines.push('Runs a collector with full access to ' + thisComputerLower + '. Bundled widgets only.');
@@ -122,7 +122,7 @@ export function permissionSummary(manifest, previous = null) {
     if (permission === 'music.services') {
       const names = (manifest.musicServices || []).map(service => service.name).filter(Boolean), fresh = addedOf('musicService');
       const isNew = added ? addedOf('permission').includes(permission) : previous && !(previous.permissions || []).includes(permission);
-      push('Searches ' + listed(names) + ' once you sign in there. Dashledge keeps the sign-in; the widget can only search and read, never change your library.', isNew || fresh.length > 0);
+      push('Searches ' + listed(names) + ' once you sign in there. Campo-Deck keeps the sign-in; the widget can only search and read, never change your library.', isNew || fresh.length > 0);
       continue;
     }
     if (permission === 'snmp') {

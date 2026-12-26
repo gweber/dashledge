@@ -14,7 +14,7 @@ test('a device address is saved as https://host/ and shown without the scheme', 
 test('both kinds of pairing give the form the same parts', () => {
   assert.deepEqual(Object.keys(devicePairing).sort(), Object.keys(leapPairing).sort());
   assert.deepEqual(Object.keys(devicePairing.text).sort(), Object.keys(leapPairing.text).sort());
-  assert.equal(devicePairing.text.waiting('Press the round button.'), 'Press the round button. Dashledge waits for a minute.');
+  assert.equal(devicePairing.text.waiting('Press the round button.'), 'Press the round button. Campo-Deck waits for a minute.');
   assert.equal(leapPairing.text.paired({leapVersion: 1.1}), 'Paired · LEAP 1.1.');
 });
 

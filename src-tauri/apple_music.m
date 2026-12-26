@@ -9,7 +9,7 @@
 @implementation EWMusicErrors
 - (id)eventDidFail:(const AppleEvent *)event withError:(NSError *)error {
     if(error.code == -1743)
-        self.message=@"Allow Dashledge to control Music in System Settings › Privacy & Security › Automation.";
+        self.message=@"Allow Campo-Deck to control Music in System Settings › Privacy & Security › Automation.";
     else if(!self.message)
         self.message=error.localizedDescription;
     return nil;

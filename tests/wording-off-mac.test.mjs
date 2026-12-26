@@ -29,7 +29,7 @@ test('the install sheet names this computer', () => {
   assert.match(lines, /Reads this computer’s CPU, GPU, memory and network activity\./);
   assert.match(lines, /keeps them on this computer for a while\./);
   assert.match(lines, /through this computer, streaming as it goes/);
-  assert.match(lines, /Speak aloud: can say things in your Dashledge voice while it’s on screen\./, 'speech is the same everywhere');
+  assert.match(lines, /Speak aloud: can say things in your Campo-Deck voice while it’s on screen\./, 'speech is the same everywhere');
   assert.doesNotMatch(lines, /isn’t available on this system/);
   assert.doesNotMatch(lines, sayMac);
   const collector = permissionSummary({...base, collector: {entry: 'collector/index.mjs'}}).join(' ');

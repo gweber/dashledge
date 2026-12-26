@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {updateView, updateSummary, updateBusy} from '../ui/update-status.js';
 
 test('a check that finds nothing newer says so plainly, in the ok colour, with no bar', () => {
-  const status = {state: 'current', message: 'You’re up to date. Dashledge 0.15.2 is the latest version.', progress: null};
+  const status = {state: 'current', message: 'You’re up to date. Campo-Deck 0.15.2 is the latest version.', progress: null};
   assert.deepEqual(updateView(status), {text: status.message, bar: null, tone: 'ok', busy: false});
   assert.equal(updateSummary(status), 'Up to date', 'the overview card already shows the version');
 });

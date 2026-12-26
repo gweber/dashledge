@@ -46,7 +46,7 @@ pub fn open_at_login(app: AppHandle) -> bool {
 #[tauri::command]
 pub fn set_open_at_login(app: AppHandle, on: bool) -> Result<bool, String> {
     let auto = app.autolaunch();
-    if on { auto.enable() } else { auto.disable() }.map_err(|_| "Dashledge couldn’t change how it starts.".to_string())?;
+    if on { auto.enable() } else { auto.disable() }.map_err(|_| "Campo-Deck couldn’t change how it starts.".to_string())?;
     let now = auto.is_enabled().unwrap_or(on);
     if let Some(item) = LOGIN.get() {
         let _ = item.set_checked(now);
@@ -79,7 +79,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
         CheckMenuItem::with_id(app, "login", LOGIN_LABEL, true, at_login, None::<&str>)?;
     let settings = MenuItem::with_id(app, "settings", "Settings…", true, None::<&str>)?;
     let preview=MenuItem::with_id(app,"preview","Show Window Preview",true,None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "Quit Dashledge", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "Quit Campo-Deck", true, None::<&str>)?;
     // Pages and widgets pinned to the Mac desktop (desktop_pins.rs). Hiding lasts until
     // Dashledge quits; pins themselves are managed in Settings.
     let desktop_shown = CheckMenuItem::with_id(app, "desktop-shown", "Show on the Desktop", true, !crate::desktop_pins::hidden(), None::<&str>)?;
@@ -114,7 +114,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
     TrayIconBuilder::with_id("edge-starter")
         .icon(Image::from_bytes(TRAY_ICON)?)
         .icon_as_template(TRAY_ICON_IS_TEMPLATE)
-        .tooltip("Dashledge")
+        .tooltip("Campo-Deck")
         .menu(&menu)
         .show_menu_on_left_click(true)
         .on_menu_event(move |app, event| match event.id().as_ref() {

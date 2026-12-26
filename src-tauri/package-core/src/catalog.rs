@@ -377,7 +377,7 @@ pub fn verify(bytes: &[u8], signature_b64: &str, keys: &[&str], min_sequence: u6
     }
     let catalog: Catalog = serde_json::from_slice(bytes).map_err(|e| format!("The Marketplace catalog can't be read: {e}"))?;
     if catalog.schema != SCHEMA {
-        return Err("This Marketplace catalog needs a newer Dashledge.".into());
+        return Err("This Marketplace catalog needs a newer Campo-Deck.".into());
     }
     if catalog.sequence < min_sequence {
         return Err(STALE.into());

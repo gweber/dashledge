@@ -26,11 +26,11 @@ const LOCKED: &str = "Windows Credential Manager declined access or is unavailab
 const LOCKED: &str = "The system keyring declined access or isn't running. Start GNOME Keyring or KWallet, then use Unlock connections in Settings to retry.";
 const UNSUPPORTED: &str = "Saved connections aren't available on this system yet.";
 #[cfg(not(any(target_os = "linux", target_os = "windows")))]
-const MISSING_KEY: &str = "The Keychain key for the existing Dashledge vault is missing.";
+const MISSING_KEY: &str = "The Keychain key for the existing Campo-Deck vault is missing.";
 #[cfg(target_os = "windows")]
-const MISSING_KEY: &str = "The Credential Manager key for the existing Dashledge vault is missing.";
+const MISSING_KEY: &str = "The Credential Manager key for the existing Campo-Deck vault is missing.";
 #[cfg(target_os = "linux")]
-const MISSING_KEY: &str = "The keyring key for the existing Dashledge vault is missing.";
+const MISSING_KEY: &str = "The keyring key for the existing Campo-Deck vault is missing.";
 #[cfg(target_os = "macos")]
 const LEGACY_SECRET: &str = "dev.edgeworkbench.connections";
 #[cfg(target_os = "macos")]
@@ -132,7 +132,7 @@ fn session_key(existing: bool) -> Result<LessSafeKey, String> {
     };
     UnboundKey::new(&AES_256_GCM, &bytes)
         .map(LessSafeKey::new)
-        .map_err(|_| "Invalid Dashledge vault key".into())
+        .map_err(|_| "Invalid Campo-Deck vault key".into())
 }
 fn decode(key: &LessSafeKey, raw: &[u8]) -> Result<Entries, String> {
     let payload = raw

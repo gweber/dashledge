@@ -22,7 +22,7 @@ test('pairing says where it is at each step', () => {
 test('the install sheet says a widget pairs with a Lutron bridge', () => {
   const manifest = {apiVersion: 2, sources: {min: 1, max: 1, auth: 'lutron-leap'}, connector: {entry: 'connector.js', hosts: []}};
   const lines = permissionSummary(manifest);
-  assert.ok(lines.includes('Pairs with a Lutron bridge on your network. Dashledge keeps the certificate the bridge signs; the widget never sees it.'), lines.join('\n'));
+  assert.ok(lines.includes('Pairs with a Lutron bridge on your network. Campo-Deck keeps the certificate the bridge signs; the widget never sees it.'), lines.join('\n'));
   const updated = permissionSummary({...manifest, added: [{kind: 'auth', value: 'lutron-leap'}]});
   assert.ok(updated.some(line => line.startsWith('New: Pairs with a Lutron bridge')), updated.join('\n'));
   assert.ok(!updated.some(line => line.includes('Changes how it sends')), 'one line for the auth');

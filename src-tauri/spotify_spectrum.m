@@ -125,7 +125,7 @@ uint64_t lastPoll,started;
     NSArray *sources=audioProcesses(identifier);
     if(!sources.count)return 1;
     CATapDescription *desc=[[CATapDescription alloc] initMonoMixdownOfProcesses:sources];
-    desc.name=[@"Dashledge spectrum " stringByAppendingString:identifier];desc.privateTap=YES;desc.muteBehavior=CATapUnmuted;
+    desc.name=[@"Campo-Deck spectrum " stringByAppendingString:identifier];desc.privateTap=YES;desc.muteBehavior=CATapUnmuted;
     if(@available(macOS 26.0,*)){desc.processRestoreEnabled=YES;}
     if(AudioHardwareCreateProcessTap(desc,&tap)!=noErr)return 2;
     AudioObjectPropertyAddress formatKey={kAudioTapPropertyFormat,kAudioObjectPropertyScopeGlobal,kAudioObjectPropertyElementMain};

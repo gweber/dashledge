@@ -9,7 +9,7 @@ const generated = `## What's Changed
 * docs(widgets): keep the author guides and dashledge.com/docs in lock step by @dgruhin-hrizn in https://github.com/dgruhin-hrizn/dashledge/pull/196
 * feat(desktop): pin widgets and pages to the Mac desktop, per Space by @dgruhin-hrizn in https://github.com/dgruhin-hrizn/dashledge/pull/195
 * fix(settings): show a move cursor on a Desktop preview's pins by @dgruhin-hrizn in https://github.com/dgruhin-hrizn/dashledge/pull/194
-* chore(release): bump Dashledge to 0.26.0 by @dgruhin-hrizn in https://github.com/dgruhin-hrizn/dashledge/pull/197
+* chore(release): bump Campo-Deck to 0.26.0 by @dgruhin-hrizn in https://github.com/dgruhin-hrizn/dashledge/pull/197
 
 ## New Contributors
 * @someone made their first contribution in https://github.com/dgruhin-hrizn/dashledge/pull/190
@@ -28,8 +28,8 @@ test('generated notes become plain changes grouped by kind, without authors, lin
 });
 
 test('handwritten notes keep their paragraphs and untyped bullets, as plain text', () => {
-  const notes = parseNotes('Dashledge now **asks** before it updates.\n\n- Works with [Spotify](https://spotify.com) `again`\n* perf!: faster pages');
-  assert.deepEqual(notes.paragraphs, ['Dashledge now asks before it updates.']);
+  const notes = parseNotes('Campo-Deck now **asks** before it updates.\n\n- Works with [Spotify](https://spotify.com) `again`\n* perf!: faster pages');
+  assert.deepEqual(notes.paragraphs, ['Campo-Deck now asks before it updates.']);
   assert.deepEqual(notes.groups, [
     {title: 'Faster', items: ['Faster pages']},
     {title: 'Other changes', items: ['Works with Spotify again']},
@@ -70,7 +70,7 @@ test('the automatic check offers the update in the dialog instead of installing 
 test('the dialog promises only what this copy does: replace, install with a password, or open the page', () => {
   const replace = installCopy('replace');
   assert.equal(replace.button, 'Install and Relaunch');
-  assert.match(replace.note, /quits Dashledge and opens the new version/);
+  assert.match(replace.note, /quits Campo-Deck and opens the new version/);
   const pkg = installCopy('package');
   assert.equal(pkg.button, 'Install and Relaunch');
   assert.match(pkg.note, /asks for your password/);

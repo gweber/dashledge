@@ -81,9 +81,9 @@ export function needsYou(config, {stateOf, titleOf = kind => kind, bundledNeedsS
   // Off the Mac Dashledge never fills the main or only display (touch::pick_edge), so a
   // saved choice of one waits for the Edge to be chosen.
   if (display?.enabled && !display.connected && display.refused) items.push({id: 'display', why: 'Display', title: 'Choose the Edge’s display',
-    detail: 'Dashledge doesn’t fill your ' + display.refused + ' display, so you can always get back to ' + systemName(os) + '. Choose the Edge, or Automatic.', action: {label: 'Display & touch', route: {tab: 'Display'}}});
+    detail: 'Campo-Deck doesn’t fill your ' + display.refused + ' display, so you can always get back to ' + systemName(os) + '. Choose the Edge, or Automatic.', action: {label: 'Display & touch', route: {tab: 'Display'}}});
   else if (display?.enabled && !display.connected) items.push({id: 'display', why: 'Display', title: 'The Edge isn’t connected',
-    detail: 'Dashledge is set to show on the Edge, but ' + systemName(os) + ' doesn’t see the display.', action: {label: 'Display & touch', route: {tab: 'Display'}}});
+    detail: 'Campo-Deck is set to show on the Edge, but ' + systemName(os) + ' doesn’t see the display.', action: {label: 'Display & touch', route: {tab: 'Display'}}});
   // Windows keeps the panel as its own touchscreen and has no direct touch to turn off, but its
   // taps reach Dashledge only once Windows maps the panel to the Edge.
   if (os === 'windows') {
@@ -91,13 +91,13 @@ export function needsYou(config, {stateOf, titleOf = kind => kind, bundledNeedsS
       items.push({id: 'touch', why: 'Display', title: 'Windows sends the Edge’s taps to ' + (display.touch.detail === 'no display' ? 'no display' : display.touch.detail),
         detail: 'Set up touch in Display & touch tells Windows the panel belongs to the Edge.', action: {label: 'Display & touch', route: {tab: 'Display'}}});
   } else if (touching && display.touch?.state === 'needsPermission' && os === 'linux')
-    items.push({id: 'touch', why: 'Display', title: 'Dashledge can’t read the Edge’s touch panel',
-      detail: 'Linux needs a rule that lets Dashledge read it. Display & touch shows the command.', action: {label: 'Display & touch', route: {tab: 'Display'}}});
+    items.push({id: 'touch', why: 'Display', title: 'Campo-Deck can’t read the Edge’s touch panel',
+      detail: 'Linux needs a rule that lets Campo-Deck read it. Display & touch shows the command.', action: {label: 'Display & touch', route: {tab: 'Display'}}});
   else if (touching && display.touch?.state === 'needsPermission' && !items.some(item => item.id === 'access:inputMonitoring'))
     items.push({id: 'touch', why: 'Mac access', title: 'Input Monitoring is off in macOS',
       detail: 'Direct touch on the Edge can’t work until you allow it in Privacy & Security.', action: {label: 'Open System Settings', privacy: 'inputMonitoring'}});
   else if (touching && display.touch?.state === 'failed') items.push({id: 'touch', why: 'Display', title: 'Direct touch isn’t working',
-    detail: display.touch.detail || 'Dashledge couldn’t start direct touch.', action: {label: 'Display & touch', route: {tab: 'Display'}}});
+    detail: display.touch.detail || 'Campo-Deck couldn’t start direct touch.', action: {label: 'Display & touch', route: {tab: 'Display'}}});
   return items.sort((a, b) => rank(a) - rank(b));
 }
 // What sees the displays, by `platform.js`'s system name.

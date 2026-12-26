@@ -7,17 +7,17 @@ const SIDES = {bottom: 'bottom', left: 'left', right: 'right'};
 // Always shown under the switch: what it does and how.
 export const DOCK_LOCK_ABOUT = 'macOS moves the Dock to whichever screen you push the pointer against on the Dock’s side. '
   + 'Because the Edge sits next to your main display, brushing the Edge’s edge with the mouse or trackpad pulls the Dock onto the Edge, over your dashboard. '
-  + 'With this on, Dashledge stops the pointer a few points short of the Edge’s Dock-side edge, so macOS never sees the push. '
-  + 'Moving between your main display and the Edge works as usual, and touches on the Edge aren’t affected, because Dashledge already reads them directly.';
+  + 'With this on, Campo-Deck stops the pointer a few points short of the Edge’s Dock-side edge, so macOS never sees the push. '
+  + 'Moving between your main display and the Edge works as usual, and touches on the Edge aren’t affected, because Campo-Deck already reads them directly.';
 
 export const DOCK_LOCK_OPTION = 'Hold Option while moving the pointer to let it reach the Edge’s edge, for example to move the Dock to the Edge on purpose, or to reach a device beyond it with Universal Control.';
 
 // Shown in the "About Dock lock" disclosure.
 export function dockLockLimits(permission = 'Accessibility') {
   return [
-    'Turn this off in Dashledge before you remove its ' + permission + ' permission in System Settings. Removing the permission while the lock is running can freeze the mouse and keyboard until you restart. Dashledge checks every second and lets go as soon as it notices, but macOS may freeze input first.',
+    'Turn this off in Campo-Deck before you remove its ' + permission + ' permission in System Settings. Removing the permission while the lock is running can freeze the mouse and keyboard until you restart. Campo-Deck checks every second and lets go as soon as it notices, but macOS may freeze input first.',
     'The pointer can’t reach the last few points of the Edge’s Dock-side edge, so a window can’t be dragged into that strip.',
-    'Dashledge doesn’t move the Dock back for you. If the Dock ends up on the Edge (for example after sleep or reconnecting displays), push the pointer against the uncovered part of your main display’s Dock-side edge.',
+    'Campo-Deck doesn’t move the Dock back for you. If the Dock ends up on the Edge (for example after sleep or reconnecting displays), push the pointer against the uncovered part of your main display’s Dock-side edge.',
     'It works with “Displays have separate Spaces” on, which is the macOS default. With it off, macOS already keeps the Dock on your main display.',
     'A hot corner at the Edge’s bottom corners needs Option held while the lock is on, because the corner sits on the edge the lock guards.',
     'It pauses while the Edge is disconnected or mirrored, and resumes on its own.',
@@ -26,7 +26,7 @@ export function dockLockLimits(permission = 'Accessibility') {
 
 export function permissionText(permission = 'Accessibility') {
   const older = permission === 'Accessibility' ? '' : ' (called Accessibility before macOS 27)';
-  return permission + older + ' lets Dashledge adjust the pointer’s position before macOS acts on it. Dashledge only changes pointer movement near the Edge’s edge. It doesn’t record keystrokes or read what’s on screen. This is separate from Input Monitoring, which Dashledge uses for touch.';
+  return permission + older + ' lets Campo-Deck adjust the pointer’s position before macOS acts on it. Campo-Deck only changes pointer movement near the Edge’s edge. It doesn’t record keystrokes or read what’s on screen. This is separate from Input Monitoring, which Campo-Deck uses for touch.';
 }
 
 // What the panel says for the lock's `info` ({status:{state,detail}, side, autohide, permission})
@@ -50,11 +50,11 @@ export function dockLockView(info, on) {
       break;
     case 'needsPermission':
       Object.assign(view, {tone: 'warning', badge: 'Needs permission', needsPermission: true,
-        status: 'Waiting for ' + permission + '. Allow Dashledge in Privacy & Security, then come back. If the lock doesn’t start within a few seconds, quit and reopen Dashledge.'});
+        status: 'Waiting for ' + permission + '. Allow Campo-Deck in Privacy & Security, then come back. If the lock doesn’t start within a few seconds, quit and reopen Campo-Deck.'});
       break;
     case 'stale':
       Object.assign(view, {tone: 'warning', badge: 'Needs permission', needsPermission: true, status: permission + ' looks allowed, but macOS isn’t applying it.',
-        stale: 'This usually happens after Dashledge was updated or rebuilt. In Privacy & Security › ' + permission + ', remove Dashledge with the minus button, add it again, then quit and reopen Dashledge.'});
+        stale: 'This usually happens after Campo-Deck was updated or rebuilt. In Privacy & Security › ' + permission + ', remove Campo-Deck with the minus button, add it again, then quit and reopen Campo-Deck.'});
       break;
     case 'noExposedEdge':
       Object.assign(view, {tone: 'warning', badge: 'Not available', status: 'Not available with this display arrangement.', fixes: ['displays', 'desktopDock'],

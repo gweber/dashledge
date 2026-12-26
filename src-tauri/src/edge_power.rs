@@ -5,6 +5,9 @@
 //! Commands go to the display with the Edge's own vendor, model and serial, and the main
 //! display is never turned off. The Edge's touchscreen goes away with its panel, so a touch
 //! can't wake it: the menu does, and quitting Dashledge turns it on again.
+//!
+//! The brightness can also follow the clock: dim in the evening, bright in the morning
+//! (`Schedule`). Moving the slider wins until the next evening or morning.
 
 use std::sync::atomic::{AtomicBool, AtomicI32, Ordering::SeqCst};
 use std::sync::Mutex;
@@ -156,6 +159,7 @@ fn turn_off() {
 fn turn_on(was: Dark) {
     if switch_on(&was.edge, was.brightness) {
         *lock(&DARK) = None;
+        lock(&CLOCK).sent = None;
         crate::log("edge: turned on");
     } else {
         crate::log("edge: didn't confirm that it turned on");
@@ -226,6 +230,7 @@ static SETTING: AtomicBool = AtomicBool::new(false);
 /// skips those in between.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 extern "C" fn slid(percent: i32) {
+    lock(&CLOCK).moved_by_hand(local_minute());
     WANTED.store(percent, SeqCst);
     if SETTING.swap(true, SeqCst) {
         return;
@@ -247,6 +252,104 @@ extern "C" fn slid(percent: i32) {
             return;
         }
     });
+}
+
+/// The brightness through the day, from the preferences. Times are minutes after local midnight.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Schedule {
+    evening: u32,
+    morning: u32,
+    dim: i32,
+    bright: i32,
+}
+/// How long a change takes, and in how many steps. Few, because a display may store each
+/// one in memory that wears out.
+const FADE: u32 = 30;
+const STEPS: u32 = 10;
+
+impl Schedule {
+    fn from(prefs: &crate::general::General) -> Option<Self> {
+        let minute = |time: &str| {
+            let (hours, minutes) = time.split_once(':')?;
+            Some(hours.parse::<u32>().ok()? * 60 + minutes.parse::<u32>().ok()?)
+        };
+        let (evening, morning) = (minute(&prefs.dim_from)?, minute(&prefs.dim_to)?);
+        (prefs.dim_evenings && evening != morning)
+            .then(|| Self { evening, morning, dim: prefs.dim_level.into(), bright: prefs.day_level.into() })
+    }
+    /// Whether `minute` is after the evening's time, and how many minutes after that or the
+    /// morning's.
+    fn phase(&self, minute: u32) -> (bool, u32) {
+        let since = |start: u32| (minute + 1440 - start) % 1440;
+        let (evening, morning) = (since(self.evening), since(self.morning));
+        (evening < morning, evening.min(morning))
+    }
+    fn level(&self, minute: u32) -> i32 {
+        let (evening, since) = self.phase(minute);
+        let (from, to) = if evening { (self.bright, self.dim) } else { (self.dim, self.bright) };
+        let step = (since * STEPS / FADE + 1).min(STEPS) as i32;
+        from + (to - from) * step / STEPS as i32
+    }
+}
+
+/// What following the clock has done so far.
+#[derive(Default)]
+struct Clock {
+    schedule: Option<Schedule>,
+    /// The brightness it gave the Edge last. None before the first one, and once the Edge
+    /// may have forgotten it.
+    sent: Option<i32>,
+    /// Set by moving the slider: whether that was after the evening's time. The clock waits
+    /// until that changes.
+    held: Option<bool>,
+}
+impl Clock {
+    fn moved_by_hand(&mut self, minute: u32) {
+        self.held = self.schedule.map(|s| s.phase(minute).0);
+    }
+    /// The brightness to give the Edge now, if it needs another one. New settings count at
+    /// once; turning the schedule off gives the day's brightness back.
+    fn next(&mut self, schedule: Option<Schedule>, minute: u32) -> Option<i32> {
+        if schedule != self.schedule {
+            let before = std::mem::replace(&mut self.schedule, schedule);
+            self.held = None;
+            if schedule.is_none() {
+                return before.map(|s| s.bright).filter(|level| self.sent.take().is_some_and(|sent| sent != *level));
+            }
+        }
+        let schedule = self.schedule?;
+        if self.held.is_some_and(|evening| evening == schedule.phase(minute).0) {
+            return None;
+        }
+        self.held = None;
+        Some(schedule.level(minute)).filter(|level| self.sent != Some(*level))
+    }
+}
+static CLOCK: Mutex<Clock> = Mutex::new(Clock { schedule: None, sent: None, held: None });
+
+fn local_minute() -> u32 {
+    use chrono::Timelike;
+    let now = chrono::Local::now();
+    now.hour() * 60 + now.minute()
+}
+
+/// Gives the Edge the brightness for this time of day. Run every few seconds; the cable is
+/// used only when it changes. An Edge that is off or unplugged gets it once it's back.
+pub fn follow_clock() {
+    if !cfg!(target_os = "macos") {
+        return;
+    }
+    let edge = crate::touch::edge_identity().filter(|_| dark().is_none()).map(|(edge, _)| edge);
+    let Some(edge) = edge else {
+        lock(&CLOCK).sent = None;
+        return;
+    };
+    let schedule = Schedule::from(&crate::general::general_settings());
+    let Some(level) = lock(&CLOCK).next(schedule, local_minute()) else { return };
+    let _busy = lock(&BUSY);
+    if edge.read(BRIGHTNESS).is_some_and(|(_, max)| set_brightness(&edge, level, max)) && schedule.is_some() {
+        lock(&CLOCK).sent = Some(level);
+    }
 }
 
 /// Before Dashledge quits: an Edge it turned off comes back on, since the menu goes too.
@@ -335,6 +438,48 @@ mod tests {
         set_brightness(&edge, 400, 255);
         assert_eq!(brightness(&edge), Some(100));
         assert_eq!(brightness(&Fake { brightest: 0, ..fake(0) }), None);
+    }
+
+    const NIGHT: Schedule = Schedule { evening: 20 * 60, morning: 7 * 60, dim: 30, bright: 90 };
+
+    #[test]
+    fn the_edge_dims_and_brightens_over_half_an_hour() {
+        let at = |hour: u32, minute: u32| NIGHT.level(hour * 60 + minute);
+        assert_eq!([at(19, 59), at(20, 0), at(20, 14), at(20, 27), at(23, 59), at(0, 0), at(6, 59)], [90, 84, 60, 30, 30, 30, 30]);
+        assert_eq!([at(7, 0), at(7, 15), at(7, 27), at(12, 0)], [36, 66, 90, 90]);
+        let steps: std::collections::BTreeSet<_> = (0..1440).map(|m| NIGHT.level(m)).collect();
+        assert!(steps.len() <= 2 * STEPS as usize);
+        let early = Schedule { evening: 60, morning: 9 * 60, ..NIGHT };
+        assert_eq!([early.level(30), early.level(120), early.level(600)], [90, 30, 90], "an evening after midnight");
+    }
+
+    #[test]
+    fn moving_the_slider_wins_until_the_next_evening_or_morning() {
+        let mut clock = Clock::default();
+        assert_eq!(clock.next(Some(NIGHT), 12 * 60), Some(90));
+        clock.sent = Some(90);
+        assert_eq!(clock.next(Some(NIGHT), 13 * 60), None, "nothing to change");
+        clock.moved_by_hand(13 * 60);
+        assert_eq!(clock.next(Some(NIGHT), 19 * 60), None);
+        assert_eq!(clock.next(Some(NIGHT), 20 * 60 + 40), Some(30));
+        clock.sent = Some(30);
+        clock.moved_by_hand(22 * 60);
+        assert_eq!(clock.next(Some(NIGHT), 6 * 60), None, "past midnight is the same evening");
+        assert_eq!(clock.next(Some(Schedule { dim: 20, ..NIGHT }), 6 * 60), Some(20), "new settings count at once");
+    }
+
+    #[test]
+    fn turning_the_schedule_off_gives_the_day_back() {
+        let mut clock = Clock { schedule: Some(NIGHT), sent: Some(30), held: None };
+        assert_eq!(clock.next(None, 22 * 60), Some(90));
+        assert_eq!(clock.next(None, 22 * 60), None);
+        assert_eq!(Clock::default().next(None, 0), None, "never touched without a schedule");
+        let mut prefs = crate::general::General::default();
+        assert_eq!(Schedule::from(&prefs), None);
+        prefs.dim_evenings = true;
+        assert_eq!(Schedule::from(&prefs), Some(Schedule { evening: 1200, morning: 420, dim: 30, bright: 95 }));
+        prefs.dim_to = prefs.dim_from.clone();
+        assert_eq!(Schedule::from(&prefs), None, "no evening at all");
     }
 
     #[test]

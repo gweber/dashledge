@@ -22,6 +22,13 @@ pub struct General {
     pub night_theme: String,
     pub night_from: String,
     pub night_to: String,
+    /// Dims the Edge from `dim_from` and brightens it from `dim_to` (HH:MM in local time),
+    /// between two brightnesses in percent. See `edge_power::follow_clock`.
+    pub dim_evenings: bool,
+    pub dim_from: String,
+    pub dim_to: String,
+    pub dim_level: u8,
+    pub day_level: u8,
     pub primary: String,
     pub accent: String,
     pub vertical: bool,
@@ -47,6 +54,11 @@ impl Default for General {
             night_theme: "blackout".into(),
             night_from: "20:00".into(),
             night_to: "07:00".into(),
+            dim_evenings: false,
+            dim_from: "20:00".into(),
+            dim_to: "07:00".into(),
+            dim_level: 30,
+            day_level: 95,
             primary: "#edf0e6".into(),
             accent: "#f88d4f".into(),
             vertical: false,
@@ -85,6 +97,10 @@ impl General {
             || !["off", "system", "schedule"].contains(&self.night_mode.as_str())
             || !clock_time(&self.night_from)
             || !clock_time(&self.night_to)
+            || !clock_time(&self.dim_from)
+            || !clock_time(&self.dim_to)
+            || self.dim_level > 100
+            || self.day_level > 100
             || !color(&self.primary)
             || !color(&self.accent)
             || !(1..=240).contains(&self.focus_minutes)
@@ -275,7 +291,8 @@ mod load_tests {
         std::fs::write(&file, "{\"nightMode\":\"schedule\",\"nightFrom\":\"21:30\"}").unwrap();
         let night = load(&file).unwrap();
         assert_eq!((night.night_mode.as_str(), night.night_from.as_str(), night.night_to.as_str()), ("schedule", "21:30", "07:00"));
-        for bad in ["{\"nightFrom\":\"24:00\"}", "{\"nightTo\":\"7:00\"}", "{\"nightTo\":\"é7:0\"}", "{\"nightMode\":\"moon\"}"] {
+        assert!(!night.dim_evenings, "dimming is the user's choice");
+        for bad in ["{\"dimFrom\":\"24:00\"}", "{\"dimLevel\":101}", "{\"nightFrom\":\"24:00\"}", "{\"nightTo\":\"7:00\"}", "{\"nightTo\":\"é7:0\"}", "{\"nightMode\":\"moon\"}"] {
             std::fs::write(&file, bad).unwrap();
             assert_eq!(load(&file).unwrap(), General::default(), "{bad}");
         }

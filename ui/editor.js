@@ -2499,6 +2499,36 @@ function themeCards(current){
   }
   return list;
 }
+function clockField(label,key,p,set){
+  const time=el('input');time.type='time';time.required=true;time.value=p[key];
+  // It changes with each digit, and saving redraws it: save once it's left.
+  const keep=()=>{const v=time.value.slice(0,5);if(v&&v!==p[key])set({[key]:v})};
+  time.onblur=keep;time.onkeydown=e=>{if(e.key==='Enter')keep()};return field(label,time);
+}
+// The Edge's own brightness by the clock (edge_power.rs), whatever the theme does.
+function dimPanel(p){
+  const set=patch=>{updateGeneral(patch).catch(e=>notice(String(e)));render()};
+  const box=panel('Evening brightness'),row=el('div','night-row'),modes=el('div','segments');
+  modes.setAttribute('role','radiogroup');modes.setAttribute('aria-label','Dim the Edge in the evening');
+  for(const [on,label] of [[false,'Off'],[true,'Dim in the evening']]){
+    const b=button(label,()=>set({dimEvenings:on}),!!p.dimEvenings===on?'selected':'');
+    b.setAttribute('role','radio');b.setAttribute('aria-checked',String(!!p.dimEvenings===on));modes.append(b);
+  }
+  row.append(modes);
+  if(p.dimEvenings){
+    const level=(label,key)=>{
+      const range=el('input'),value=el('output','',p[key]+' %'),line=el('div','dim-level');
+      range.type='range';range.min=0;range.max=100;range.step=5;range.value=p[key];
+      range.oninput=()=>{value.textContent=range.value+' %'};range.onchange=()=>set({[key]:Number(range.value)});
+      line.append(range,value);return field(label,line);
+    };
+    row.append(clockField('Dim from','dimFrom',p,set),level('Evening','dimLevel'),clockField('Brighten from','dimTo',p,set),level('Day','dayLevel'));
+  }
+  box.append(row,el('p','sub',p.dimEvenings
+    ?'Each change takes half an hour. If you move Edge Brightness in the menu bar, that stays until the next change.'
+    :'The Edge keeps the brightness you set in the menu bar.'));
+  box.classList.add('theme-panel');return box;
+}
 // Night: another theme while the system is dark, or between two times.
 function nightPanel(p){
   const set=patch=>{updateGeneral(patch).catch(e=>notice(String(e)));render()};
@@ -2511,12 +2541,7 @@ function nightPanel(p){
   row.append(modes);
   if(p.nightMode!=='off'){
     row.append(field('Theme at night',select(THEMES.map(t=>[t.id,t.name]),themeOf(p.nightTheme).id,id=>set({nightTheme:id}))));
-    if(p.nightMode==='schedule')for(const [label,key] of [['From','nightFrom'],['Until','nightTo']]){
-      const time=el('input');time.type='time';time.required=true;time.value=p[key];
-      // It changes with each digit, and saving redraws it: save once it's left.
-      const keep=()=>{const v=time.value.slice(0,5);if(v&&v!==p[key])set({[key]:v})};
-      time.onblur=keep;time.onkeydown=e=>{if(e.key==='Enter')keep()};row.append(field(label,time));
-    }
+    if(p.nightMode==='schedule')row.append(clockField('From','nightFrom',p,set),clockField('Until','nightTo',p,set));
   }
   const why={off:'The Edge keeps one theme day and night.',
     system:'While '+(onMac?'macOS':'the system')+' is in Dark Mode, the Edge shows the night theme.',
@@ -2570,7 +2595,7 @@ function appearanceTab(){
     actions.append(edit,reset);line.append(tag(slot.kind),info,actions);overrides.append(line);
   }
   const grid=el('div','general-grid'),left=el('div','general-column'),right=el('div','general-column');
-  left.append(highlight,text);right.append(overrides);grid.append(left,right);main.append(themes,nightPanel(p),grid);
+  left.append(highlight,text);right.append(overrides);grid.append(left,right);main.append(themes,nightPanel(p),...(onMac?[dimPanel(p)]:[]),grid);
 }
 // Updates & about: Dashledge's own updates and the Marketplace widgets', side by side,
 // the updates waiting for you, and the credits.

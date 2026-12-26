@@ -725,6 +725,7 @@ pub fn run() {
                 let mut last = edge;
                 for tick in 1u64.. {
                     std::thread::sleep(Duration::from_secs(3));
+                    edge_power::follow_clock();
                     if tick % 10 == 0 {
                         edge_power::refresh_if_dark();
                     }

@@ -199,7 +199,7 @@ Each CPU, GPU, Memory, Disk and Network placement has two choices in its card un
 | Edit the current page | Open the page selector and choose **Edit on Mac** (**Edit on this computer** on Windows and Linux). It opens that page in **Settings → Edge**. |
 | Change one placement | Tap the widget’s gear. It edits the same placement as **Settings → Edge**. |
 | Turn the Edge off and on | On a Mac with Apple silicon, click the Dashledge icon in the menu bar and choose **Turn Edge Off**, then **Turn Edge On**. macOS keeps it connected, so your windows stay put and the dashboard keeps running. Touch goes away with the picture, so a tap can’t wake it. Quitting Dashledge turns it on again. |
-| Set the Edge’s brightness | On a Mac with Apple silicon, drag **Edge Brightness** in the same menu. |
+| Set the Edge’s brightness | On a Mac with Apple silicon, drag **Edge Brightness** in the same menu. To dim it every evening, set the hours and both levels in **Appearance → Evening brightness**. |
 | Reopen Settings | Click the Dashledge icon in the menu bar, or in the system tray on Windows and Linux. If you’ve hidden the icon, open Dashledge again from Applications, the Start menu or your app launcher: it brings back Settings. |
 
 ### 6. Pin widgets to your desktop

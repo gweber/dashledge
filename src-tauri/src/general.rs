@@ -29,6 +29,9 @@ pub struct General {
     pub dim_to: String,
     pub dim_level: u8,
     pub day_level: u8,
+    /// The Edge's white in kelvin (`edge_color.rs`): by day or always, and in the evening.
+    pub day_kelvin: u16,
+    pub dim_kelvin: u16,
     pub primary: String,
     pub accent: String,
     pub vertical: bool,
@@ -59,6 +62,8 @@ impl Default for General {
             dim_to: "07:00".into(),
             dim_level: 30,
             day_level: 95,
+            day_kelvin: 6500,
+            dim_kelvin: 6500,
             primary: "#edf0e6".into(),
             accent: "#f88d4f".into(),
             vertical: false,
@@ -101,6 +106,7 @@ impl General {
             || !clock_time(&self.dim_to)
             || self.dim_level > 100
             || self.day_level > 100
+            || ![self.day_kelvin, self.dim_kelvin].iter().all(|k| (2700..=6500).contains(k))
             || !color(&self.primary)
             || !color(&self.accent)
             || !(1..=240).contains(&self.focus_minutes)
@@ -292,7 +298,7 @@ mod load_tests {
         let night = load(&file).unwrap();
         assert_eq!((night.night_mode.as_str(), night.night_from.as_str(), night.night_to.as_str()), ("schedule", "21:30", "07:00"));
         assert!(!night.dim_evenings, "dimming is the user's choice");
-        for bad in ["{\"dimFrom\":\"24:00\"}", "{\"dimLevel\":101}", "{\"nightFrom\":\"24:00\"}", "{\"nightTo\":\"7:00\"}", "{\"nightTo\":\"é7:0\"}", "{\"nightMode\":\"moon\"}"] {
+        for bad in ["{\"dimFrom\":\"24:00\"}", "{\"dimLevel\":101}", "{\"dimKelvin\":1000}", "{\"nightFrom\":\"24:00\"}", "{\"nightTo\":\"7:00\"}", "{\"nightTo\":\"é7:0\"}", "{\"nightMode\":\"moon\"}"] {
             std::fs::write(&file, bad).unwrap();
             assert_eq!(load(&file).unwrap(), General::default(), "{bad}");
         }

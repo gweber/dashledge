@@ -2505,28 +2505,31 @@ function clockField(label,key,p,set){
   const keep=()=>{const v=time.value.slice(0,5);if(v&&v!==p[key])set({[key]:v})};
   time.onblur=keep;time.onkeydown=e=>{if(e.key==='Enter')keep()};return field(label,time);
 }
-// The Edge's own brightness by the clock (edge_power.rs), whatever the theme does.
-function dimPanel(p){
+// The Edge's own brightness and white by the clock (edge_power.rs), whatever the theme does.
+function edgeLightPanel(p){
   const set=patch=>{updateGeneral(patch).catch(e=>notice(String(e)));render()};
-  const box=panel('Evening brightness'),row=el('div','night-row'),modes=el('div','segments');
-  modes.setAttribute('role','radiogroup');modes.setAttribute('aria-label','Dim the Edge in the evening');
-  for(const [on,label] of [[false,'Off'],[true,'Dim in the evening']]){
-    const b=button(label,()=>set({dimEvenings:on}),!!p.dimEvenings===on?'selected':'');
-    b.setAttribute('role','radio');b.setAttribute('aria-checked',String(!!p.dimEvenings===on));modes.append(b);
+  const box=panel('Edge light'),modes=el('div','segments'),on=!!p.dimEvenings;
+  modes.setAttribute('role','radiogroup');modes.setAttribute('aria-label','Edge light');
+  for(const [value,label] of [[false,'The same all day'],[true,'Change in the evening']]){
+    const b=button(label,()=>set({dimEvenings:value}),on===value?'selected':'');
+    b.setAttribute('role','radio');b.setAttribute('aria-checked',String(on===value));modes.append(b);
   }
-  row.append(modes);
-  if(p.dimEvenings){
-    const level=(label,key)=>{
-      const range=el('input'),value=el('output','',p[key]+' %'),line=el('div','dim-level');
-      range.type='range';range.min=0;range.max=100;range.step=5;range.value=p[key];
-      range.oninput=()=>{value.textContent=range.value+' %'};range.onchange=()=>set({[key]:Number(range.value)});
-      line.append(range,value);return field(label,line);
-    };
-    row.append(clockField('Dim from','dimFrom',p,set),level('Evening','dimLevel'),clockField('Brighten from','dimTo',p,set),level('Day','dayLevel'));
-  }
-  box.append(row,el('p','sub',p.dimEvenings
+  const slider=(label,key,min,max,step,show)=>{
+    const range=el('input'),value=el('output','',show(p[key])),line=el('div','light-level');
+    range.type='range';range.min=min;range.max=max;range.step=step;range.value=p[key];range.setAttribute('aria-valuetext',show(p[key]));
+    range.oninput=()=>{value.textContent=show(Number(range.value));range.setAttribute('aria-valuetext',value.textContent)};
+    range.onchange=()=>set({[key]:Number(range.value)});
+    line.append(range,value);return field(label,line);
+  };
+  const level=key=>slider('Brightness',key,0,100,5,v=>v+' %');
+  const white=key=>slider('Color temperature',key,2700,6500,100,v=>v===6500?'Neutral':v+' K');
+  box.append(modes);
+  if(on)for(const [time,from,brightness,kelvin] of [['Evening from','dimFrom','dimLevel','dimKelvin'],['Day from','dimTo','dayLevel','dayKelvin']]){
+    const row=el('div','night-row light-row');row.append(clockField(time,from,p,set),level(brightness),white(kelvin));box.append(row);
+  }else{const row=el('div','night-row light-row');row.append(white('dayKelvin'));box.append(row)}
+  box.append(el('p','sub',on
     ?'Each change takes half an hour. If you move Edge Brightness in the menu bar, that stays until the next change.'
-    :'The Edge keeps the brightness you set in the menu bar.'));
+    :'Set the brightness with Edge Brightness in the menu bar. A lower color temperature is warmer, with less blue.'));
   box.classList.add('theme-panel');return box;
 }
 // Night: another theme while the system is dark, or between two times.
@@ -2595,7 +2598,7 @@ function appearanceTab(){
     actions.append(edit,reset);line.append(tag(slot.kind),info,actions);overrides.append(line);
   }
   const grid=el('div','general-grid'),left=el('div','general-column'),right=el('div','general-column');
-  left.append(highlight,text);right.append(overrides);grid.append(left,right);main.append(themes,nightPanel(p),...(onMac?[dimPanel(p)]:[]),grid);
+  left.append(highlight,text);right.append(overrides);grid.append(left,right);main.append(themes,nightPanel(p),...(onMac?[edgeLightPanel(p)]:[]),grid);
 }
 // Updates & about: Dashledge's own updates and the Marketplace widgets', side by side,
 // the updates waiting for you, and the credits.

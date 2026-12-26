@@ -2,7 +2,7 @@ import {invoke} from './common.js';
 import {isNight,shownPreferences} from './themes.js';
 
 export const GENERAL_KEY='edge.general.v1';
-export const defaults={theme:'dashledge',nightMode:'off',nightTheme:'blackout',nightFrom:'20:00',nightTo:'07:00',dimEvenings:false,dimFrom:'20:00',dimTo:'07:00',dimLevel:30,dayLevel:95,primary:'#edf0e6',accent:'#f88d4f',vertical:false,showSeconds:false,focusMinutes:25,directTouch:true,display:'',autoUpdates:true,pauseHidden:true,dockLock:false,touchVendor:0,touchProduct:0};
+export const defaults={theme:'dashledge',nightMode:'off',nightTheme:'blackout',nightFrom:'20:00',nightTo:'07:00',dimEvenings:false,dimFrom:'20:00',dimTo:'07:00',dimLevel:30,dayLevel:95,dayKelvin:6500,dimKelvin:6500,primary:'#edf0e6',accent:'#f88d4f',vertical:false,showSeconds:false,focusMinutes:25,directTouch:true,display:'',autoUpdates:true,pauseHidden:true,dockLock:false,touchVendor:0,touchProduct:0};
 export function general(){
   try{return {...defaults,...JSON.parse(localStorage.getItem(GENERAL_KEY))}}catch{return {...defaults}}
 }

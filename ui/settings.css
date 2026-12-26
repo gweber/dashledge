@@ -297,7 +297,7 @@
 .theme-bar i {display:block;height:100%;background:var(--card-accent)}
 .theme-name {padding:0 2px;font-size:var(--text-caption)}
 .night-row {display:flex;flex-wrap:wrap;align-items:end;gap:var(--space-m) var(--space-l);margin-bottom:var(--space-s)}
-.dim-level {display:flex;align-items:center;gap:10px;min-height:38px}.dim-level input {width:150px}.dim-level output {min-width:3.2em}
+.light-row {margin-top:var(--space-m)}.light-level {display:flex;align-items:center;gap:10px;min-height:38px}.settings .light-level input {width:190px;padding:0;border:0}.light-level output {min-width:4em}
 .settings .panel.theme-panel {margin-bottom:var(--space-l)}
 .swatches {display:flex;flex-wrap:wrap;gap:9px}
 .settings .swatch-choice {position:relative;min-height:0;padding:0;border:0;cursor:pointer}

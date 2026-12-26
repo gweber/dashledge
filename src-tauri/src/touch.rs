@@ -281,6 +281,16 @@ pub fn edge_identity() -> Option<(crate::edge_power::Identity, bool)> {
     None
 }
 
+/// The Edge's display number in macOS, which changes when it's plugged in again.
+#[cfg(target_os = "macos")]
+pub fn edge_display_id() -> Option<u32> {
+    mac::edge_display_id()
+}
+#[cfg(not(target_os = "macos"))]
+pub fn edge_display_id() -> Option<u32> {
+    None
+}
+
 /// Whether a display this shape is an Edge: at least `EDGE_MIN_ASPECT` wide to tall,
 /// either way round.
 pub fn edge_shaped(w: f64, h: f64) -> bool {
@@ -879,6 +889,10 @@ mod mac {
     /// (edge_power.rs), and whether it's the main display, which is never turned off.
     pub fn edge_identity() -> Option<(crate::edge_power::Identity, bool)> {
         edge_display().map(|d|(crate::edge_power::Identity{vendor:d.vendor_number(),model:d.model_number(),serial:d.serial_number()},d.is_main()))
+    }
+
+    pub fn edge_display_id() -> Option<u32> {
+        edge_display().map(|d| d.id)
     }
 
     #[link(name = "CoreFoundation", kind = "framework")]

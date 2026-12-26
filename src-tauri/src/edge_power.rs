@@ -7,7 +7,7 @@
 //! can't wake it: the menu does, and quitting Dashledge turns it on again.
 //!
 //! The brightness can also follow the clock: dim in the evening, bright in the morning
-//! (`Schedule`). Moving the slider wins until the next evening or morning.
+//! (`Schedule`), and so can how warm its white is (`edge_color.rs`). Moving the slider wins until the next evening or morning.
 
 use std::sync::atomic::{AtomicBool, AtomicI32, Ordering::SeqCst};
 use std::sync::Mutex;
@@ -285,8 +285,12 @@ impl Schedule {
         (evening < morning, evening.min(morning))
     }
     fn level(&self, minute: u32) -> i32 {
+        self.between(minute, self.bright, self.dim)
+    }
+    /// `day` or `night`, or on its way from one to the other.
+    fn between(&self, minute: u32, day: i32, night: i32) -> i32 {
         let (evening, since) = self.phase(minute);
-        let (from, to) = if evening { (self.bright, self.dim) } else { (self.dim, self.bright) };
+        let (from, to) = if evening { (day, night) } else { (night, day) };
         let step = (since * STEPS / FADE + 1).min(STEPS) as i32;
         from + (to - from) * step / STEPS as i32
     }
@@ -327,6 +331,9 @@ impl Clock {
 }
 static CLOCK: Mutex<Clock> = Mutex::new(Clock { schedule: None, sent: None, held: None });
 
+/// The color the Edge has now.
+static KELVIN: AtomicI32 = AtomicI32::new(crate::edge_color::NEUTRAL);
+
 fn local_minute() -> u32 {
     use chrono::Timelike;
     let now = chrono::Local::now();
@@ -335,7 +342,8 @@ fn local_minute() -> u32 {
 
 /// Gives the Edge the brightness for this time of day. Run every few seconds; the cable is
 /// used only when it changes. An Edge that is off or unplugged gets it once it's back.
-pub fn follow_clock() {
+/// `again` also repeats the color, which macOS forgets now and then.
+pub fn follow_clock(again: bool) {
     if !cfg!(target_os = "macos") {
         return;
     }
@@ -344,7 +352,15 @@ pub fn follow_clock() {
         lock(&CLOCK).sent = None;
         return;
     };
-    let schedule = Schedule::from(&crate::general::general_settings());
+    let prefs = crate::general::general_settings();
+    let schedule = Schedule::from(&prefs);
+    let (day, night) = (i32::from(prefs.day_kelvin), i32::from(prefs.dim_kelvin));
+    let kelvin = schedule.map_or(day, |s| s.between(local_minute(), day, night));
+    if KELVIN.swap(kelvin, SeqCst) != kelvin || again {
+        if let Some(id) = crate::touch::edge_display_id() {
+            crate::edge_color::show(id, edge, kelvin);
+        }
+    }
     let Some(level) = lock(&CLOCK).next(schedule, local_minute()) else { return };
     let _busy = lock(&BUSY);
     if edge.read(BRIGHTNESS).is_some_and(|(_, max)| set_brightness(&edge, level, max)) && schedule.is_some() {
@@ -449,6 +465,7 @@ mod tests {
         assert_eq!([at(7, 0), at(7, 15), at(7, 27), at(12, 0)], [36, 66, 90, 90]);
         let steps: std::collections::BTreeSet<_> = (0..1440).map(|m| NIGHT.level(m)).collect();
         assert!(steps.len() <= 2 * STEPS as usize);
+        assert_eq!([12, 20, 23].map(|hour| NIGHT.between(hour * 60, 6500, 3500)), [6500, 6200, 3500], "the color goes along");
         let early = Schedule { evening: 60, morning: 9 * 60, ..NIGHT };
         assert_eq!([early.level(30), early.level(120), early.level(600)], [90, 30, 90], "an evening after midnight");
     }

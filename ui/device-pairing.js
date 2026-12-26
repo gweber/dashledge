@@ -1,5 +1,5 @@
 // Devices that hand out their key when a button is pressed (`"auth": {"pair": …}`), such as a
-// Philips Hue bridge. Rust (src-tauri/src/pairing.rs) asks for the key and keeps it with the
+// Philips Hue bridge. Rust (src-tauri/src/pairing/) asks for the key and keeps it with the
 // certificate the device showed; the form only shows where it is.
 import {thisComputerLower} from './platform.js';
 

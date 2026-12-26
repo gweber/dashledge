@@ -29,3 +29,13 @@ test('the Mac adapters know the core, never the way requests come in', () => {
 test('the routes speak to ports, never to an adapter', () => {
   assert.deepEqual(breaks([join(helpers, 'routes.rs')], [/\bmacos::/, /std::(process|fs)/]), []);
 });
+
+// Files that only decide: no request, file, program, clock, vault or package store. `reqwest::Url`
+// is the URL type, not a request.
+const rules = ['pairing/core.rs', 'connections/address.rs', 'connections/credentials.rs', 'package_connector/reach.rs', 'package_connector/credential.rs'];
+test('the rules of pairing, connections and package requests touch nothing', () => {
+  const source = new URL('../src-tauri/src/', import.meta.url).pathname;
+  const banned = [/std::(process|fs|env|time)/, /std::net::(?!Ipv4Addr\b)/, /\b(tokio|tauri|rustls)::/, /reqwest::(?!Url\b)/,
+    /\bcrate::(vault|package_store|widget_host|sessions|helpers|websocket)::(?!SnmpUsm\b)/, /\b(device|network|client)::/];
+  assert.deepEqual(rules.flatMap(file => banned.filter(rule => rule.test(code(join(source, file)))).map(rule => file + ' uses ' + rule.source)), []);
+});

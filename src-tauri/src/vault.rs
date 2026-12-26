@@ -48,7 +48,7 @@ pub struct Credential {
     /// username is `user` and the authentication passphrase is `key`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub snmp: Option<SnmpUsm>,
-    /// SHA-256 of the one certificate a paired device may show (`pairing.rs`), in hex.
+    /// SHA-256 of the one certificate a paired device may show (`pairing/`), in hex.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pin: Option<String>,
     /// A music service's sign-in (`smapi.rs`), under `smapi://<service id>/<household>`.

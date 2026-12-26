@@ -17,6 +17,9 @@ Campo-Deck is built as ports and adapters (hexagonal architecture). Dashledge, w
 |---|---|---|---|
 | Keys, focus, sensors | `src-tauri/src/helpers/core/` | in: `routes.rs`, `http.rs`; out: `macos/` | `helpers/mod.rs` |
 | Mixer | in the program itself, `src-tauri/mixer/` | `helpers/macos/mixer.rs` starts it | `helpers/mod.rs` |
+| Pairing with a device | `src-tauri/src/pairing/core.rs` | in: the commands in `mod.rs`; out: `device.rs`, `network.rs` | `pairing/mod.rs` |
+| Connections | `src-tauri/src/connections/address.rs`, `credentials.rs` | in: the commands in `mod.rs`; out: `client.rs`, the vault | `connections/mod.rs` |
+| Requests of packages | `src-tauri/src/package_connector/reach.rs`, `credential.rs` | `package_connector.rs`, not split further yet | `package_connector.rs` |
 
 `tests/architecture.test.mjs` checks the direction of these dependencies. Add a part to it when it moves over.
 

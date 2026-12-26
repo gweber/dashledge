@@ -25,10 +25,10 @@ Every widget with its own view is a **package**: a folder with a `widget.json` m
 | `src-tauri/src/marketplace.rs` | Pinned registry and keys; verified catalog, downloads, installs, daily checks, automatic updates, pulled versions, submissions |
 | `<app_data>/marketplace.json` | Highest catalog sequence seen, automatic updates switch, IDs and versions installed from the Plugin Directory |
 | `src-tauri/src/widget_host.rs` | Bundled collectors (Node), view file serving, view CSP |
-| `src-tauri/src/package_connector.rs` + `connector_prelude.js` | Installed packages: declarative polls and actions, sandboxed connectors (run by `connector_engine.rs`, QuickJS), connector commands and logs. The request path for every plugin request: `Credential::for_auth`, `exchange`, `scrub`, `link_for` for several connections, `open_socket` |
+| `src-tauri/src/package_connector.rs`, `package_connector/` + `connector_prelude.js` | Installed packages: declarative polls and actions, sandboxed connectors (run by `connector_engine.rs`, QuickJS), connector commands and logs. The request path for every plugin request: where it may go (`reach.rs`), `Credential::for_auth`, `scrub` and `Masker` (`credential.rs`), `exchange`, `link_for` for several connections, `open_socket` |
 | `src-tauri/src/bonjour.rs` | Bonjour, through macOS DNS-SD on the Mac and the `mdns-sd` crate's own multicast DNS elsewhere (one daemon per browse, shut down with it): the one-shot browse and resolve the LEAP finder uses, and the long-lived `Browser` per service type behind `discover` (resolve, then `DNSServiceGetAddrInfo` on the Mac or the daemon's own resolution elsewhere, private and link-local IPv4 only, followed to a new address by a re-resolve every minute on the Mac and by the daemon's own record updates elsewhere, stopped after 90 s unasked); `discovered_devices` for Connections |
 | `src-tauri/src/leap/` | `lutron-leap` auth: LEAP sessions with Lutron bridges (`mod.rs`), the pinned-CA TLS verifier (`tls.rs`), pairing and Test (`pairing.rs`), Lutron's public pairing identity (`assets.rs`). Ported from pylutron-caseta (Apache-2.0, `THIRD_PARTY_NOTICES.md`) |
-| `src-tauri/src/pairing.rs` | `pair` auth: finds the device, gets its key while the user presses its button, and the client that accepts only its certificate |
+| `src-tauri/src/pairing/` | `pair` auth: finds the device, gets its key while the user presses its button, and the client that accepts only its certificate. `core.rs` decides, `device.rs` speaks to the device, `network.rs` searches for it |
 | `src-tauri/src/sessions.rs` | `login` auth: signs in, keeps the cookie or token session per connection in memory, and signs in again when it's refused |
 | `src-tauri/src/package_media.rs` | The `images` capability: route check, fetch, image-signature check, cache |
 | `src-tauri/src/package_playback.rs` | The `media` capability: route check, download into `<app_data>/media-cache/`, file-signature check, tokens, byte-range answers for `/widget-media/` |
@@ -37,7 +37,7 @@ Every widget with its own view is a **package**: a folder with a `widget.json` m
 | `src-tauri/src/package_stream.rs` | The `stream` capability: WebSockets opened for a view and relayed over a Tauri `Channel` |
 | `src-tauri/src/web_view.rs` + `web_view.js` | The `webview` capability: native web views (wry, no Tauri IPC) laid over Edge tiles, their navigation rules, data store and replayed touches |
 | `ui/web-views.js` | The `webview` capability's dashboard side: where each page shows, when it hides, and touches over a page |
-| `src-tauri/src/connections.rs` | Connection addresses (`endpoint`, `resolve`), Test, credentials and CA in requests |
+| `src-tauri/src/connections/` | Connection addresses (`address.rs`), what may be saved as credentials (`credentials.rs`), the clients and CA certificates (`client.rs`), and Test and the commands of Settings (`mod.rs`) |
 | `src-tauri/src/vault.rs` | Encrypted credentials (key, optional username) and CA certificates, keyed by `kind\|address` |
 | `src-tauri/src/websocket.rs` | WebSockets for connectors and view streams: tokio-tungstenite on native-tls (the system roots plus a connection's saved CA), redirects refused, 4 MiB messages, a bounded send queue, every frame scrubbed of the credential |
 | `src-tauri/src/keystore.rs` | The vault's encryption key in the system's credential store: the login Keychain on the Mac, the Secret Service (GNOME Keyring, KWallet) on Linux, found by `application`, `service` and `account` attributes, and a generic credential in Credential Manager on Windows, named `dev.edgeworkbench.desktop/<service>/<account>`. The only platform-specific part of the vault |
@@ -231,7 +231,7 @@ It's a file of its own because the manifest refuses fields it doesn't know: a Da
 
 ## Rules
 
-1. **No per-kind code in the host.** Don't add `if kind == …` to `widget_host.rs`, `connections.rs`, `model.js`, `widget-catalog.js`, `dashboard.js` or `editor.js`. If the host needs to know something, add a manifest field, validate it in Rust, and read it.
+1. **No per-kind code in the host.** Don't add `if kind == …` to `widget_host.rs`, `connections/`, `model.js`, `widget-catalog.js`, `dashboard.js` or `editor.js`. If the host needs to know something, add a manifest field, validate it in Rust, and read it.
 2. **One validator.** Every manifest rule lives in `package_manifest.rs`, with a Rust test. The UI reads the normalized manifest that the commands return.
 3. **Views stay sandboxed.** Never add `allow-same-origin` and never reach into a frame's document from the dashboard. If a view needs something, add a bridge message or command.
 4. **A capability is a permission.** Adding one means:

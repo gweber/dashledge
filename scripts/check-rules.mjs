@@ -21,7 +21,7 @@ const COLLECTOR = /^widgets\/packages\/[^/]+\/collector\/|^widgets\/packages\/_s
 const RUST = /^src-tauri\/(src|package-core\/src)\/.*\.rs$/;
 const OBJC = /^src-tauri\/[^/]+\.m$/;
 // The credential and trust boundary: these files decide what a package may reach.
-const BOUNDARY = /^(src-tauri\/src\/(package_connector|connections|package_stream|package_media|package_playback|sessions|vault|widget_host|marketplace|package_store)\.rs|src-tauri\/src\/snmp\/.*\.rs|src-tauri\/package-core\/src\/.*\.rs|ui\/package-(bridge|sdk|manifest)\.js|ui\/marketplace\.js|src-tauri\/connector\.m)$/;
+const BOUNDARY = /^(src-tauri\/src\/(package_connector|package_stream|package_media|package_playback|sessions|vault|widget_host|marketplace|package_store)\.rs|src-tauri\/src\/(package_connector|connections|pairing)\/.*\.rs|src-tauri\/src\/snmp\/.*\.rs|src-tauri\/package-core\/src\/.*\.rs|ui\/package-(bridge|sdk|manifest)\.js|ui\/marketplace\.js|src-tauri\/connector\.m)$/;
 
 // Rules on added lines. `files` picks the paths; `match` finds the problem.
 export const LINE_RULES = [
@@ -83,7 +83,7 @@ export const LINE_RULES = [
   },
   {
     id: 'per-kind-case',
-    files: p => /^(src-tauri\/src\/(widget_host|connections)\.rs|ui\/(model|widget-catalog|dashboard|editor)\.js)$/.test(p),
+    files: p => /^(src-tauri\/src\/(widget_host\.rs|connections\/.*\.rs)|ui\/(model|widget-catalog|dashboard|editor)\.js)$/.test(p),
     // `empty` is a slot with no widget, not a widget kind.
     match: l => /\bkind\s*={2,3}\s*['"](?!empty['"])[a-z-]+['"]|['"](?!empty['"])[a-z-]+['"]\s*={2,3}\s*kind\b|^\s*"[a-z-]+"\s*(\|\s*"[a-z-]+"\s*)*=>/.test(l),
     why: 'Per-widget details come from the package\'s widget.json. Don\'t add per-kind cases here (AGENTS.md → Package layout and the host).',

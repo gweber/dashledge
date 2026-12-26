@@ -18,7 +18,7 @@ test('SNMP addresses save as snmp://host:port, the same as Rust reads them', asy
   assert.equal(typedSnmpAddress('snmp://sw.local:161'), 'sw.local:161');
   assert.deepEqual(snmpFields('authNoPriv'), {auth: true, privacy: false});
   assert.deepEqual(snmpFields('noAuthNoPriv'), {auth: false, privacy: false});
-  // The Rust side of these cases is `connections::tests::snmp_addresses_take_one_canonical_form`.
-  const rust = await readFile(new URL('../src-tauri/src/connections.rs', import.meta.url), 'utf8');
+  // The Rust side of these cases is `connections::address::tests::snmp_addresses_take_one_canonical_form`.
+  const rust = await readFile(new URL('../src-tauri/src/connections/address.rs', import.meta.url), 'utf8');
   for (const saved of ['snmp://switch.local:1161', 'snmp://[fd00::2]:161']) assert.ok(rust.includes(saved), saved);
 });

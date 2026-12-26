@@ -417,7 +417,7 @@ fn data_uri(path: &str, bytes: Vec<u8>) -> Result<String, String> {
 
 /// The newest version this app can run on this system that hasn't been pulled.
 pub fn newest_for_this_app<'a>(catalog: &'a Catalog, plugin: &'a catalog::Plugin) -> Option<&'a catalog::Version> {
-    let app = semver::Version::parse(env!("CARGO_PKG_VERSION")).ok()?;
+    let app = dashledge_package_core::manifest::release_of(env!("CARGO_PKG_VERSION"))?;
     plugin.versions.iter().find(|v| {
         catalog.revoked(&plugin.id, &v.version).is_none()
             && v.supports(std::env::consts::OS)

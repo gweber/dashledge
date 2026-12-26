@@ -414,6 +414,16 @@ pub(crate) fn release_answer(release: &Value, current: &semver::Version, os: &st
         .ok_or("Missing release version.")?;
     let latest = semver::Version::parse(tag.strip_prefix('v').unwrap_or(tag))
         .map_err(|_| "Unrecognized release version.")?;
+    // A fork's own build is never replaced by a release, which would undo its changes.
+    if !current.pre.is_empty() {
+        let mut base = current.clone();
+        base.pre = semver::Prerelease::EMPTY;
+        return Ok(if latest <= base {
+            serde_json::json!({"message":format!("You’re up to date. {current} is your own build of Dashledge {base}, the latest version."),"current":true})
+        } else {
+            serde_json::json!({"message":format!("Dashledge {latest} is out. It isn’t installed here because {current} is your own build.")})
+        });
+    }
     if latest <= *current {
         return Ok(serde_json::json!({"message":format!("You’re up to date. Dashledge {current} is the latest version."),"current":true}));
     }
@@ -566,5 +576,16 @@ mod tests {
         let current = release_answer(&both, &semver::Version::new(1, 2, 0), "windows", "x86_64").unwrap();
         assert_eq!(current["current"], true);
         assert!(release_answer(&release("nightly", &[]), &semver::Version::new(1, 2, 0), "linux", "x86_64").is_err());
+    }
+
+    #[test]
+    fn a_forks_own_build_is_never_offered_a_release() {
+        let own = semver::Version::parse("1.2.0-fork.1").unwrap();
+        let assets = [("Dashledge-v1.2.0-macOS-arm64.zip", 42), ("Dashledge-v1.3.0-macOS-arm64.zip", 43)];
+        let same = release_answer(&release("v1.2.0", &assets), &own, "macos", "aarch64").unwrap();
+        assert_eq!((&same["available"], &same["current"]), (&Value::Null, &Value::Bool(true)), "semver alone would call 1.2.0 newer");
+        let next = release_answer(&release("v1.3.0", &assets), &own, "macos", "aarch64").unwrap();
+        assert_eq!((&next["available"], &next["current"]), (&Value::Null, &Value::Null));
+        assert_eq!(next["message"], "Dashledge 1.3.0 is out. It isn’t installed here because 1.2.0-fork.1 is your own build.");
     }
 }

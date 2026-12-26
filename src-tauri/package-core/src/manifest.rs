@@ -1193,8 +1193,8 @@ impl Manifest {
             return fail(format!("This widget runs only on {}.", platform_names(platforms)));
         }
         let Some(min) = &self.min_app_version else { return Ok(()) };
-        match (semver::Version::parse(min), semver::Version::parse(app_version)) {
-            (Ok(min), Ok(app)) if app < min => {
+        match (semver::Version::parse(min), release_of(app_version)) {
+            (Ok(min), Some(app)) if app < min => {
                 fail(format!("This widget needs Dashledge {min} or later. Update Dashledge in About, then install it again."))
             }
             _ => Ok(()),
@@ -1212,6 +1212,14 @@ impl Manifest {
             Tier::View
         }
     }
+}
+
+/// The Dashledge release a version is built on: `0.46.0` for a fork's own `0.46.0-name.1`.
+/// Semver puts that before 0.46.0, but such a build has everything the release has.
+pub fn release_of(version: &str) -> Option<semver::Version> {
+    let mut version = semver::Version::parse(version).ok()?;
+    version.pre = semver::Prerelease::EMPTY;
+    Some(version)
 }
 
 fn fail<T>(message: impl Into<String>) -> Result<T, String> {
@@ -2005,6 +2013,8 @@ mod tests {
         let manifest = validate(&raw, Origin::Installed).expect("a free-form version and listing fields are valid");
         assert!(manifest.runs_on("0.9.0", "macos").is_ok() && manifest.runs_on("1.2.3", "linux").is_ok());
         assert!(manifest.runs_on("0.8.1", "macos").unwrap_err().contains("0.9.0"));
+        assert!(manifest.runs_on("0.9.0-fork.1", "macos").is_ok(), "a fork's own build of 0.9.0 has all of it");
+        assert!(manifest.runs_on("0.8.1-fork.9", "macos").is_err());
         assert!(validate(&installed(), Origin::Installed).unwrap().runs_on("0.1.0", "windows").is_ok());
         for (field, value) in [
             ("minAppVersion", "0.9"),

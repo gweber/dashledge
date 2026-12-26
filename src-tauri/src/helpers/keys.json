@@ -1,0 +1,36 @@
+{
+  "tasten": [
+    {"name": "Claude", "app": "Claude"},
+    {"name": "Chrome", "app": "Google Chrome"},
+    {"name": "iTerm", "app": "iTerm"},
+    {"name": "VS Code", "app": "Visual Studio Code"},
+    {"name": "SolidCraft", "app": "SolidCraft"},
+    {"name": "Blender", "app": "Blender"},
+    {"name": "Bambu Studio", "app": "BambuStudio"},
+    {"name": "Mail", "app": "Mail"},
+    {"name": "Kalender", "app": "Calendar"},
+    {"name": "Medien", "symbol": "musik", "farbe": "#f19fb8", "ordner": [
+      {"name": "Titel davor", "symbol": "davor", "farbe": "#f19fb8", "medien": "zurueck"},
+      {"name": "Play / Pause", "symbol": "play", "farbe": "#f19fb8", "medien": "play"},
+      {"name": "Nächster Titel", "symbol": "vor", "farbe": "#f19fb8", "medien": "vor"},
+      {"name": "Leiser", "symbol": "leiser", "farbe": "#90bfff", "ton": "leiser"},
+      {"name": "Lauter", "symbol": "lauter", "farbe": "#90bfff", "ton": "lauter"},
+      {"name": "Stumm", "symbol": "stumm", "farbe": "#90bfff", "ton": "stumm"},
+      {"name": "Musik", "app": "Music"}
+    ]},
+    {"name": "KI", "symbol": "funken", "farbe": "#b39bff", "ordner": [
+      {"name": "Claude-Limits", "symbol": "limits", "farbe": "#f1bf83", "url": "https://claude.ai/settings/usage"},
+      {"name": "Codex-Limits", "symbol": "limits", "farbe": "#77d7d2", "url": "https://chatgpt.com/codex/settings/usage"},
+      {"name": "Grok Build", "app": "Grok Build"},
+      {"name": "GitHub", "symbol": "code", "farbe": "#b39bff", "url": "https://github.com"}
+    ]},
+    {"name": "System", "symbol": "regler", "farbe": "#a9cf90", "ordner": [
+      {"name": "Aktivität", "app": "Activity Monitor"},
+      {"name": "Einstellungen", "app": "System Settings"},
+      {"name": "Kurzbefehle", "app": "Shortcuts"},
+      {"name": "Projekte", "symbol": "ordner", "farbe": "#90bfff", "pfad": "~/projects"},
+      {"name": "Downloads", "symbol": "ordner", "farbe": "#90bfff", "pfad": "~/Downloads"},
+      {"name": "Bildschirme aus", "symbol": "mond", "farbe": "#b39bff", "befehl": ["/usr/bin/pmset", "displaysleepnow"]}
+    ]}
+  ]
+}

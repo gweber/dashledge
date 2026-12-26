@@ -2,6 +2,7 @@ import {titles, slot} from './model.js';
 
 import {slackWidgets} from './slack-catalog.js';
 import {onMac} from './platform.js';
+import {helperFor} from './builtin-helpers.js';
 export const categories = {
   'Music & media': ['spotify','applemusic','photos'],
   'Productivity': ['googledesk','shortcuts','notes','focus'],
@@ -143,13 +144,25 @@ export function syncInstalled(config,list){
     const entry=config.plugins.find(p=>p.id===info.id);
     if(entry&&entry.apiVersion!==2)continue;
     if(!entry||(entry.version||'')!==(info.version||'')||(entry.disabled||'')!==(info.disabled||'')||entry.title!==info.title||(entry.description||'')!==(info.description||'')){recordPackage(config,info);changed++}
+    else if(connectHelper(config,info))changed++;
   }
   return changed;
+}
+// A widget whose helper is part of Dashledge is connected to it without the user. One that
+// already has a connection keeps it. The ID is fixed because the Edge and Settings each do
+// this on their own copy of the layout. Returns whether it connected one.
+function connectHelper(config,info){
+  const helper=info.sources?.max&&helperFor(info.id);
+  if(!helper||config.sources.some(s=>s.kind===info.id))return false;
+  config.sources.push({id:helper.id,name:'',kind:info.id,address:helper.address});
+  useDefault(config,info.id,helper.id);
+  return true;
 }
 export function recordPackage(config,info){
   const entry=packageEntry(info),i=config.plugins.findIndex(p=>p.id===entry.id),old=config.plugins[i];
   if(old)config.plugins[i]=entry;else config.plugins.push(entry);
   if(old&&old.apiVersion!==2)for(const {page,index} of placements(config,entry.id))page.slots[index].source='';
+  connectHelper(config,info);
   return !old;
 }
 // After Studio stops loading an unpacked folder. The package that now answers to its ID,

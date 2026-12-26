@@ -15,7 +15,9 @@
 	<key>NSAppleEventsUsageDescription</key>
 	<string>Dashledge reads inbox headers when you enable Apple Mail and controls playback in Spotify or Music.</string>
 	<key>NSAudioCaptureUsageDescription</key>
-	<string>Dashledge measures Spotify or Music audio on this Mac to draw the live spectrum.</string>
+	<string>Dashledge measures Spotify or Music audio on this Mac to draw the live spectrum, and its mixer sets each app's volume and shows its level. The audio stays on this Mac and is not recorded.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Dashledge's mixer shows the microphone's level while an app is using it. The audio is not recorded.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Connect to the dashboard servers you add in Settings, and find speakers and bridges on your network.</string>
 	<key>NSBonjourServices</key>

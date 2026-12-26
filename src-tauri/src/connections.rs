@@ -82,6 +82,9 @@ pub(crate) fn resolve(kind: &str, address: &str) -> Result<Url, String> {
     if base.scheme() == "snmp" {
         return Ok(base);
     }
+    if let Some(own) = crate::helpers::base(kind, &base) {
+        return Ok(own);
+    }
     let mode = crate::package_store::lookup(kind).and_then(|(info, _)| info.manifest.sources.map(|s| s.address));
     Ok(with_mode(base, mode))
 }
@@ -124,6 +127,9 @@ pub(crate) fn secret(kind: &str, base: &Url) -> Result<crate::package_connector:
 }
 /// The stored username, key and CA certificate for a connection.
 pub(crate) fn secret_and_ca(kind: &str, base: &Url) -> Result<(crate::package_connector::Secret, Option<String>), String> {
+    if let Some(key) = crate::helpers::key(kind, base) {
+        return Ok((crate::package_connector::Secret { user: String::new(), key }, None));
+    }
     let value = crate::vault::get(kind, base)?;
     Ok((crate::package_connector::Secret { user: value.user.unwrap_or_default(), key: value.key.unwrap_or_default() }, value.ca))
 }
@@ -323,6 +329,9 @@ pub(crate) fn validate_ca(bytes: &[u8]) -> Result<Vec<reqwest::Certificate>, Str
 }
 /// A connection with a saved CA certificate trusts it; others use the system roots.
 pub(crate) fn service_client(kind: &str, base: &Url) -> Result<Client, String> {
+    if crate::helpers::key(kind, base).is_some() {
+        return Ok(http().clone());
+    }
     match crate::vault::get(kind, base)?.ca {
         Some(pem) => ca_client(&pem),
         None => Ok(http().clone()),

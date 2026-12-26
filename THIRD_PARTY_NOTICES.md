@@ -33,3 +33,7 @@ Package connectors run in [QuickJS-ng](https://github.com/quickjs-ng/quickjs), c
 > LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 > SOFTWARE.
+
+## Fader
+
+The tap set-up and the grouping of helper processes in `src-tauri/mixer/mixer.swift` follow Fader, Copyright (c) 2026 pantafive, licensed under the MIT License, whose terms are those quoted under m1ddc above.

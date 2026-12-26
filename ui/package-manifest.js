@@ -1,6 +1,7 @@
 // Helpers for normalized API version 2 manifests. Rust validates every manifest
 // (src-tauri/package-core/src/manifest.rs); the UI only reads the result.
 
+import {helperFor} from './builtin-helpers.js';
 import {onMac, system, thisComputerLower} from './platform.js';
 
 export const isV2 = manifest => manifest?.apiVersion === 2;
@@ -91,7 +92,9 @@ export function permissionSummary(manifest, previous = null) {
   const addedOf = kind => added ? added.filter(grant => grant.kind === kind).map(grant => grant.value) : [];
   const push = (line, isNew) => lines.push((isNew ? 'New: ' : '') + line);
   const sources = manifest.sources;
-  if (sources?.max) push(sources.max === 1 ? 'Uses one connection you choose.' : 'Uses up to ' + sources.max + ' connections you choose.', addedOf('connections').length);
+  const helper = sources?.max && helperFor(manifest.id);
+  if (helper) push(helper.does + '. The helper for this is part of Dashledge.', addedOf('connections').length);
+  else if (sources?.max) push(sources.max === 1 ? 'Uses one connection you choose.' : 'Uses up to ' + sources.max + ' connections you choose.', addedOf('connections').length);
   if (sources?.types?.length) {
     const names = sources.types.map(type => type.label);
     push('Connects to ' + (names.length > 1 ? names.slice(0, -1).join(', ') + ' or ' + names.at(-1) : names[0]) + '.', addedOf('connectionType').length);

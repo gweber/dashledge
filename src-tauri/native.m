@@ -81,6 +81,16 @@ char *ew_extra_metrics(void) {
     }
 }
 
+// Apps with a Dock icon, for the Szenen widget's helper.
+int ew_open_apps(void) {
+    @autoreleasepool {
+        int count=0;
+        for(NSRunningApplication *app in NSWorkspace.sharedWorkspace.runningApplications)
+            if(app.activationPolicy==NSApplicationActivationPolicyRegular)count++;
+        return count;
+    }
+}
+
 void ew_preview_size(void *pointer, bool vertical) {
     NSWindow *window=(__bridge NSWindow *)pointer;
     NSRect previous=window.frame;

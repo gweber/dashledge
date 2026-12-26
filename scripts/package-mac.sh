@@ -15,6 +15,8 @@ bundle="$output_dir/Dashledge.app"
 contents="$bundle/Contents"
 mkdir -p "$contents/MacOS" "$contents/Resources" "$contents/Helpers"
 xcrun swiftc -O -target "$(uname -m)-apple-macos11.0" scripts/install-mac.swift -o "$contents/Helpers/DashledgeUpdater"
+# The Mischpult widget's helper needs the per-app audio of macOS 14.4; the app itself doesn't.
+xcrun swiftc -O -swift-version 5 -target "$(uname -m)-apple-macos14.4" src-tauri/mixer/mixer.swift -o "$contents/Helpers/DashledgeMixer"
 cp "${CARGO_TARGET_DIR:-$project/src-tauri/target}/release/edge-starter" "$contents/MacOS/Dashledge"
 # Personal builds can carry a user-supplied default card. Regular releases have no card artwork.
 if [[ -n "${RUNDMD_IMAGE:-}" ]]; then

@@ -25,6 +25,9 @@ fi
 if [[ -x "$contents/Helpers/DashledgeUpdater" ]]; then
   /usr/bin/codesign --force --options runtime "$timestamp" --sign "$identity" "$contents/Helpers/DashledgeUpdater"
 fi
+if [[ -x "$contents/Helpers/DashledgeMixer" ]]; then
+  /usr/bin/codesign --force --options runtime "$timestamp" --entitlements "$project/src-tauri/Mixer.entitlements" --sign "$identity" "$contents/Helpers/DashledgeMixer"
+fi
 /usr/bin/codesign --force --options runtime "$timestamp" --entitlements "$project/src-tauri/Entitlements.plist" --sign "$identity" "$bundle"
 /usr/bin/codesign --verify --strict --deep "$bundle"
 # Check the embedded entitlement by its literal key (the dots are part of its name).

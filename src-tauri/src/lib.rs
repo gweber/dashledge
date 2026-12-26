@@ -51,6 +51,7 @@ mod package_store;
 mod this_mac;
 mod marketplace;
 mod handoff;
+mod helpers;
 mod marketplace_icons;
 mod connector_engine;
 mod package_connector;
@@ -718,6 +719,7 @@ pub fn run() {
             tray::set_status(if !enabled {"Edge off"} else if edge.is_some() {"On the Edge"}else{"Waiting for the Edge"});
 
             edge_power::refresh();
+            helpers::start();
 
             // Follow the Edge when it's plugged in, unplugged or rearranged, and
             // put the window back fullscreen if something knocked it out.
@@ -771,6 +773,7 @@ pub fn run() {
             let _ = app;
             if matches!(event, tauri::RunEvent::Exit) {
                 edge_power::restore();
+                helpers::stop();
                 widget_host::shutdown();
                 package_connector::shutdown();
             }

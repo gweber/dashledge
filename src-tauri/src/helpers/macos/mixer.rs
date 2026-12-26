@@ -5,7 +5,7 @@
 //!
 //! It gets its port and key on standard input, which it also watches: once Dashledge is
 //! gone, however that happened, it ends too.
-use super::Served;
+use super::super::Served;
 use std::io::Write;
 use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream};
 use std::process::{Child, Command, Stdio};

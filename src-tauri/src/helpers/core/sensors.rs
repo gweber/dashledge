@@ -1,17 +1,17 @@
-//! The Szenen widget's helper: how full the disk is, how warm the chip is, how fast the fan
-//! turns and how many apps are open. It only reads. Everything is measured at most every few
-//! seconds, however often the widget asks.
-use super::http::{Answer, Message};
-use super::not_found;
+//! How full the disk is, how warm the chip is, how fast the fan turns and how many apps are
+//! open. Everything is measured at most every few seconds, however often a widget asks.
 use serde_json::{json, Value};
-use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
-pub fn answer(request: &Message) -> Answer {
-    match (request.method(), request.path()) {
-        ("GET", "/v1/werte") => Answer::json(200, &VALUES.lock().unwrap_or_else(|e| e.into_inner()).read()),
-        _ => not_found(),
-    }
+/// What a widget can ask of the sensors.
+pub trait Readings {
+    fn read(&self) -> Value;
+}
+/// The Mac being measured.
+pub trait Machine {
+    /// Bytes used and in all.
+    fn disk(&self) -> Option<(u64, u64)>;
+    fn apps(&self) -> Option<i32>;
 }
 
 #[derive(Default)]
@@ -24,63 +24,34 @@ impl Kept {
         self.0.as_ref().map(|(_, v)| v.clone()).unwrap_or_default()
     }
 }
-struct Values {
-    sensors: Option<Sensors<Smc>>,
+pub struct Values<M, C> {
+    machine: M,
+    sensors: Option<Sensors<C>>,
     disk: Kept,
     temperature: Kept,
     fan: Kept,
     apps: Kept,
 }
-static VALUES: LazyLock<Mutex<Values>> = LazyLock::new(|| {
-    let sensors = Smc::open().and_then(Sensors::new);
-    if sensors.is_none() {
-        crate::log("helper szenen: no temperature or fan");
+impl<M: Machine, C: Chip> Values<M, C> {
+    /// Without a chip that answers there is no temperature or fan.
+    pub fn new(machine: M, chip: Option<C>) -> Self {
+        Values { machine, sensors: chip.and_then(Sensors::new), disk: Kept::default(), temperature: Kept::default(), fan: Kept::default(), apps: Kept::default() }
     }
-    Mutex::new(Values { sensors, disk: Kept::default(), temperature: Kept::default(), fan: Kept::default(), apps: Kept::default() })
-});
-impl Values {
-    fn read(&mut self) -> Value {
-        let sensors = &mut self.sensors;
+    pub fn read(&mut self) -> Value {
+        let (machine, sensors) = (&self.machine, &mut self.sensors);
         json!({
-            "disk": self.disk.every(30, disk),
+            "disk": self.disk.every(30, || machine.disk().map(|(used, total)| json!({"used": used, "total": total}))),
             "temperature": self.temperature.every(4, || sensors.as_mut()?.temperature().map(Value::from)),
             "fan": self.fan.every(4, || sensors.as_mut()?.fan()),
-            "apps": self.apps.every(15, open_apps),
+            "apps": self.apps.every(15, || machine.apps().map(Value::from)),
         })
     }
 }
 
-#[cfg(unix)]
-fn disk() -> Option<Value> {
-    // SAFETY: statvfs fills the struct, which is read only when it says so.
-    let s = unsafe {
-        let mut s = std::mem::zeroed::<libc::statvfs>();
-        (libc::statvfs(c"/".as_ptr(), &mut s) == 0).then_some(s)?
-    };
-    let (block, total, free) = (s.f_frsize as u64, s.f_blocks as u64, s.f_bavail as u64);
-    Some(json!({"used": (total - free.min(total)) * block, "total": total * block}))
-}
-#[cfg(not(unix))]
-fn disk() -> Option<Value> {
-    None
-}
-#[cfg(target_os = "macos")]
-fn open_apps() -> Option<Value> {
-    extern "C" {
-        fn ew_open_apps() -> i32;
-    }
-    // SAFETY: takes nothing and returns a number.
-    Some(unsafe { ew_open_apps() }.into())
-}
-#[cfg(not(target_os = "macos"))]
-fn open_apps() -> Option<Value> {
-    None
-}
-
 /// The Mac's sensor chip takes and gives 80 bytes: key at 0, size and type at 28, result at
 /// 40, command at 42, number at 44, value at 48.
-type Packet = [u8; 80];
-trait Chip {
+pub type Packet = [u8; 80];
+pub trait Chip {
     fn ask(&self, question: &Packet) -> Option<Packet>;
 }
 type Key = [u8; 4];
@@ -141,61 +112,6 @@ impl<C: Chip> Sensors<C> {
     }
 }
 
-/// The connection to the chip. Reading needs no administrator rights.
-struct Smc(#[allow(dead_code)] u32);
-#[cfg(target_os = "macos")]
-mod kit {
-    use std::ffi::{c_char, c_void};
-    #[link(name = "IOKit", kind = "framework")]
-    extern "C" {
-        pub fn IOServiceMatching(name: *const c_char) -> *mut c_void;
-        pub fn IOServiceGetMatchingService(port: u32, matching: *mut c_void) -> u32;
-        pub fn IOServiceOpen(service: u32, task: u32, kind: u32, connection: *mut u32) -> i32;
-        pub fn IOObjectRelease(object: u32) -> i32;
-        pub fn IOConnectCallStructMethod(connection: u32, selector: u32, input: *const c_void, size: usize, output: *mut c_void, got: *mut usize) -> i32;
-    }
-    extern "C" {
-        pub static mach_task_self_: u32;
-    }
-}
-#[cfg(target_os = "macos")]
-impl Smc {
-    fn open() -> Option<Self> {
-        // SAFETY: the lookup takes over `matching`; the service is released once it's open.
-        unsafe {
-            let service = kit::IOServiceGetMatchingService(0, kit::IOServiceMatching(c"AppleSMC".as_ptr()));
-            if service == 0 {
-                return None;
-            }
-            let mut connection = 0;
-            let opened = kit::IOServiceOpen(service, kit::mach_task_self_, 0, &mut connection);
-            kit::IOObjectRelease(service);
-            (opened == 0).then_some(Smc(connection))
-        }
-    }
-}
-#[cfg(target_os = "macos")]
-impl Chip for Smc {
-    fn ask(&self, question: &Packet) -> Option<Packet> {
-        let (mut answer, mut size) = ([0; 80], 80);
-        // SAFETY: both buffers are 80 bytes, as the lengths say.
-        let failed = unsafe { kit::IOConnectCallStructMethod(self.0, 2, question.as_ptr().cast(), 80, answer.as_mut_ptr().cast(), &mut size) };
-        (failed == 0).then_some(answer)
-    }
-}
-#[cfg(not(target_os = "macos"))]
-impl Smc {
-    fn open() -> Option<Self> {
-        None
-    }
-}
-#[cfg(not(target_os = "macos"))]
-impl Chip for Smc {
-    fn ask(&self, _question: &Packet) -> Option<Packet> {
-        None
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -245,7 +161,16 @@ mod tests {
         assert_eq!(kept.every(60, || Some(1.into())), 1);
         assert_eq!(kept.every(60, || Some(2.into())), 1);
         assert_eq!(kept.every(0, || None), Value::Null);
-        #[cfg(unix)]
-        assert!(disk().unwrap()["used"].as_u64() < disk().unwrap()["total"].as_u64());
+    }
+
+    #[test]
+    fn a_mac_whose_chip_stays_silent_still_tells_the_rest() {
+        struct Desk;
+        impl Machine for Desk {
+            fn disk(&self) -> Option<(u64, u64)> { Some((3, 10)) }
+            fn apps(&self) -> Option<i32> { Some(4) }
+        }
+        let values = Values::<_, Fake>::new(Desk, None).read();
+        assert_eq!(values, json!({"disk": {"used": 3, "total": 10}, "temperature": null, "fan": null, "apps": 4}));
     }
 }

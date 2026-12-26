@@ -8,24 +8,22 @@
 //! own part and no other, with the same requests, images and streams as any connection, and
 //! never sees the key. A part starts with the first connection that needs it.
 //!
+//! Inside, it's ports and adapters: `core/` decides, `routes.rs` and `http.rs` bring requests
+//! to it, `macos/` does what it asks for, and this file puts them together.
+//!
 //! Four of this fork's own widgets came with a separate helper before that. Their older
 //! versions name no part, so a connection to their helper's old port counts too (`HELPERS`).
 
-mod focus;
+mod core;
 mod http;
-mod keys;
-mod mixer;
-mod scenes;
+mod macos;
+mod routes;
 
 use http::{Answer, Message};
 use crate::package_manifest::{Auth, MacPart};
 use reqwest::Url;
-use serde_json::json;
 use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
-
-/// A message for the person at the display, in German: the widgets translate it.
-type Refused = String;
 
 struct Helper {
     part: MacPart,
@@ -43,9 +41,9 @@ enum Run {
 }
 // The same list, for the connections themselves and the install sheet, is in ui/builtin-helpers.js.
 const HELPERS: [Helper; 4] = [
-    Helper { part: MacPart::Keys, widget: "tasten", port: 4721, run: Run::Here(keys::answer) },
-    Helper { part: MacPart::Focus, widget: "tempelhof", port: 4725, run: Run::Here(focus::answer) },
-    Helper { part: MacPart::Sensors, widget: "szenen", port: 4724, run: Run::Here(scenes::answer) },
+    Helper { part: MacPart::Keys, widget: "tasten", port: 4721, run: Run::Here(|r| routes::keys(&macos::keys::Here, r)) },
+    Helper { part: MacPart::Focus, widget: "tempelhof", port: 4725, run: Run::Here(|r| routes::focus(&macos::focus::Here, r)) },
+    Helper { part: MacPart::Sensors, widget: "szenen", port: 4724, run: Run::Here(|r| routes::sensors(&macos::sensors::Here, r)) },
     Helper { part: MacPart::Mixer, widget: "mischpult", port: 4723, run: Run::Mixer },
 ];
 
@@ -85,7 +83,7 @@ fn served(kind: &str, address: &Url) -> Option<Served> {
     }
     let started = match helper.run {
         Run::Here(answer) => http::serve(new_key(), answer),
-        Run::Mixer => mixer::start(helper.port, new_key()),
+        Run::Mixer => macos::mixer::start(helper.port, new_key()),
     };
     match started {
         Ok(new) => {
@@ -118,67 +116,12 @@ fn new_key() -> String {
 
 /// At launch: a focus that a crash left on is switched off.
 pub(crate) fn start() {
-    focus::resume();
+    macos::focus::resume();
 }
 /// Before Dashledge quits.
 pub(crate) fn stop() {
-    focus::stop();
-    mixer::stop();
-}
-
-/// `~/.config/<name>`, where the separate helpers keep their settings too.
-fn folder(name: &str) -> std::path::PathBuf {
-    dirs::home_dir().unwrap_or_default().join(".config").join(name)
-}
-/// Writes a file only this user can read, in one rename.
-fn save(file: &std::path::Path, data: &[u8]) -> std::io::Result<()> {
-    use std::io::Write;
-    let dir = file.parent().ok_or(std::io::ErrorKind::NotFound)?;
-    std::fs::create_dir_all(dir)?;
-    let mut part = tempfile::NamedTempFile::new_in(dir)?;
-    part.write_all(data)?;
-    part.persist(file)?;
-    Ok(())
-}
-
-/// What a program printed and whether it worked, or None when it can't run or takes longer.
-fn run(program: &str, args: &[&str], within: std::time::Duration) -> Option<std::process::Output> {
-    use std::process::{Command, Stdio};
-    let mut child = Command::new(program).args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().ok()?;
-    let end = std::time::Instant::now() + within;
-    // Its output is read meanwhile, so a long one can't block it.
-    let read = |pipe: Option<Box<dyn std::io::Read + Send>>| std::thread::spawn(move || {
-        let mut out = Vec::new();
-        if let Some(mut pipe) = pipe {
-            let _ = std::io::Read::read_to_end(&mut pipe, &mut out);
-        }
-        out
-    });
-    let stdout = read(child.stdout.take().map(|p| Box::new(p) as _));
-    let stderr = read(child.stderr.take().map(|p| Box::new(p) as _));
-    let status = loop {
-        match child.try_wait() {
-            Ok(Some(status)) => break status,
-            Ok(None) if std::time::Instant::now() < end => std::thread::sleep(std::time::Duration::from_millis(20)),
-            _ => {
-                let _ = child.kill();
-                let _ = child.wait();
-                return None;
-            }
-        }
-    };
-    Some(std::process::Output { status, stdout: stdout.join().ok()?, stderr: stderr.join().ok()? })
-}
-
-fn not_found() -> Answer {
-    Answer::json(404, &json!({"error": "Nicht gefunden"}))
-}
-/// A change's answer: the widgets show `error` when it didn't work.
-fn done(result: Result<(), Refused>) -> Answer {
-    Answer::json(200, &match result {
-        Ok(()) => json!({"ok": true}),
-        Err(error) => json!({"ok": false, "error": error}),
-    })
+    macos::focus::stop();
+    macos::mixer::stop();
 }
 
 #[cfg(test)]
@@ -195,13 +138,5 @@ mod tests {
         assert_eq!(find("plugin.other.tasten", "http://127.0.0.1:4721/", None), None);
         assert_eq!(find("plugin.local.tasten", "http://192.168.1.2:4721/", None), None, "a helper elsewhere");
         assert_eq!(find("plugin.local.tasten", "https://127.0.0.1:4721/", None), None);
-    }
-
-    #[test]
-    fn a_program_that_hangs_is_stopped() {
-        let wait = std::time::Duration::from_millis(200);
-        assert!(run("/bin/sleep", &["5"], wait).is_none());
-        assert_eq!(run("/bin/echo", &["hi"], std::time::Duration::from_secs(5)).unwrap().stdout, b"hi\n");
-        assert!(run("/no/such/program", &[], wait).is_none());
     }
 }

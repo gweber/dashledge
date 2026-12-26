@@ -289,7 +289,7 @@ The Apple Music widget uses the Music app on this Mac. Allow macOS Automation ac
 
 ### Choose your Slack view
 
-This fork leaves the Slack widgets out (`leftOut` in `ui/widget-catalog.js`). The section applies to the original Dashledge.
+This fork leaves out the Slack widgets, Market Watch, Mac Shortcuts, Parallels and Run-DMD (`leftOut` in `ui/widget-catalog.js`). What this README says about them applies to the original Dashledge.
 
 In **Settings → Connections**, under the Slack workspace, choose **Create workspace app**. Install the preconfigured Slack app in your workspace, copy its **User OAuth Token** from **OAuth & Permissions**, and paste it into **Connect workspace**. All eleven Slack widgets share that connection.
 

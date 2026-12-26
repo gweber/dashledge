@@ -8,7 +8,7 @@ import {editWatchlist} from './market-watchlist.js';
 import {marketConnection,marketPicker} from './markets.js';
 import {editPhotos} from './photos.js';
 import {editShortcuts,shortcutPins} from './mac-shortcuts.js';
-import {catalogGroups,widgetInfo,installed,connectionsFor,defaultSource,useDefault,placements,removeWidget,recordPackage,syncInstalled,unlinkUnpacked} from './widget-catalog.js';
+import {catalogGroups,widgetInfo,installed,leftOut,connectionsFor,defaultSource,useDefault,placements,removeWidget,recordPackage,syncInstalled,unlinkUnpacked} from './widget-catalog.js';
 import {packageFacts, permissionSummary} from './package-manifest.js';
 import {settingsForm,settingValues} from './package-settings.js';
 import {savedDefaults,defaultValues,differences,setDefaults,applyEverywhere} from './setting-defaults.js';
@@ -1795,7 +1795,7 @@ function authorTools(){
 }
 function plugins(){
   main.append(widgetsHeading('Widget Studio',row(button('Build a widget',()=>go('Studio'),'quiet'))));
-  const removed=config.removedWidgets||[];
+  const removed=(config.removedWidgets||[]).filter(kind=>!leftOut.has(kind));
   if(removed.length){
     const restore=el('details','restore-widgets');restore.append(el('summary','','Restore bundled widgets'));
     const choices=row();for(const k of removed)choices.append(button('Restore '+titles[k],()=>change(()=>{config.removedWidgets=config.removedWidgets.filter(v=>v!==k)},false)));

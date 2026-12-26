@@ -19,7 +19,7 @@ export const categories = {
 export const macOnly=new Set(['applemusic','spotify','photos','googledesk','shortcuts','gpu','power']);
 // Built-in widgets this fork leaves out. Their code stays, so an update from the original
 // merges cleanly: taking a kind off this list brings it back.
-export const leftOut=new Set(Object.keys(slackWidgets));
+export const leftOut=new Set([...Object.keys(slackWidgets),'rundmd','markets','shortcuts','parallels']);
 // Installed packages without a category in their manifest, and legacy JSON packages.
 export const UNCATEGORIZED='Installed packages';
 // Off the Mac, a package that files itself under "Mac system" joins the built-in System group.

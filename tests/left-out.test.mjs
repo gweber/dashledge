@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {catalogGroups, installed} from '../ui/widget-catalog.js';
 
-test('Slack is not offered, and its group goes with it', () => {
+test('what this fork leaves out is not offered, and an empty group goes with it', () => {
   const config = {pages: [], sources: [], plugins: []};
-  assert.equal(installed(config, 'slackmentions'), false);
+  for (const kind of ['slackmentions', 'rundmd', 'markets', 'shortcuts', 'parallels']) assert.equal(installed(config, kind), false, kind);
   assert.equal(installed(config, 'clock'), true);
-  assert.ok(!catalogGroups(config).some(([name]) => name === 'Slack'));
+  assert.ok(!catalogGroups(config).some(([name]) => name === 'Slack' || name === 'Finance'));
 });

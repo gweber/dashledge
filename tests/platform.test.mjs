@@ -25,7 +25,7 @@ test('each webview names its system', () => {
 test('off the Mac, the built-in widgets that need it are left out', () => {
   const config = {pages: [], sources: [], plugins: []};
   for (const kind of macOnly) assert.equal(installed(config, kind), false, kind);
-  for (const kind of ['cpu', 'memory', 'disk', 'network', 'machine', 'clock', 'world', 'markets', 'notes']) assert.ok(installed(config, kind), kind);
+  for (const kind of ['cpu', 'memory', 'disk', 'network', 'machine', 'clock', 'world', 'notes']) assert.ok(installed(config, kind), kind);
   const listed = catalogGroups(config).flatMap(([, kinds]) => kinds);
   assert.ok(![...macOnly].some(kind => listed.includes(kind)));
   assert.ok(catalogGroups(config).some(([name]) => name === 'System'));

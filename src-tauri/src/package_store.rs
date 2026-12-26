@@ -24,6 +24,7 @@ use tauri::Manager;
 
 pub use dashledge_package_core::archive::{check, extract, icon_data, read_folder, Files, MAX_PACKAGE};
 use dashledge_package_core::grants;
+use dashledge_package_core::languages::{self, Languages};
 use dashledge_package_core::setup::Form;
 
 #[derive(Clone, Debug, Serialize)]
@@ -43,6 +44,9 @@ pub struct PackageInfo {
     /// The connection form for each connection type, as Settings draws it.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub connection_forms: Vec<Form>,
+    /// The manifest's texts in other languages (`languages.json`), for the UI to pick from.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub languages: Option<Languages>,
 }
 
 fn forms(manifest: &Manifest) -> Vec<Form> {
@@ -65,6 +69,7 @@ fn info(manifest: Manifest, origin: Origin, dir: &Path) -> PackageInfo {
         origin: if origin == Origin::Bundled { "bundled" } else { "installed" },
         icon_data,
         connection_forms: forms(&manifest),
+        languages: fs::read(dir.join(languages::FILE)).ok().and_then(|b| languages::read(&b).ok().flatten()),
         manifest,
         path: None,
         disabled: None,
@@ -404,7 +409,7 @@ pub(crate) fn lookup_installed(id: &str) -> Option<Manifest> {
 pub fn sheet_info(manifest: Manifest, files: &Files, installed: impl Fn(&str) -> Option<Manifest>) -> Result<Value, String> {
     let icon = icon_data(&manifest.icon, &files[&manifest.icon]).ok_or("The icon must be a PNG or SVG up to 256 KiB.")?;
     let added = installed(&manifest.id).map(|old| grants::added_grants(&old, &manifest));
-    let mut value = serde_json::to_value(PackageInfo { tier: manifest.tier(), origin: "installed", icon_data: Some(icon), connection_forms: forms(&manifest), manifest, path: None, disabled: None })
+    let mut value = serde_json::to_value(PackageInfo { tier: manifest.tier(), origin: "installed", icon_data: Some(icon), connection_forms: forms(&manifest), languages: files.get(languages::FILE).and_then(|b| languages::read(b).ok().flatten()), manifest, path: None, disabled: None })
         .map_err(|e| e.to_string())?;
     if let Some(added) = added {
         value["added"] = serde_json::to_value(added).map_err(|e| e.to_string())?;

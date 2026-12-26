@@ -132,6 +132,9 @@ pub fn check(raw: &Value, files: &Files) -> Result<Manifest, String> {
             return Err(format!("widget.json names “{file}”, which isn’t in the package."));
         }
     }
+    if let Some(file) = files.get(crate::languages::FILE) {
+        crate::languages::read(file)?;
+    }
     Ok(manifest)
 }
 

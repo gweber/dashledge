@@ -5,6 +5,7 @@
 import {el, button, field, invoke} from './common.js';
 import {system, thisComputerLower} from './platform.js';
 import {openTouchKeyboard} from './search-keyboard.js';
+import {localizedSettings, placementLanguage} from './package-languages.js';
 import {CHOICE_VALUE, MAX_CHOICES, MAX_GROUPS, readChoices, requestRefresh, watchChoices} from './package-choices.js';
 
 const clean = (value, limit) => String(value ?? '').replace(/[\u0000-\u001f\u007f]/g, '').slice(0, limit);
@@ -137,19 +138,22 @@ export function settingValues(schema = [], saved = {}) {
 // `choices` ({kind, source}) names the placement whose offered options dynamic settings list.
 // `webview` names the text setting that holds a `webview` package's page address: on the Mac
 // and Windows, outside the Edge, it gets a button that opens the page in a window to sign in.
-export function settingsForm({schema = [], draft, webview = '', touch = false, brand = '', icon = '', choices = null, onChange = () => {}}) {
+// `languages` holds the manifest's texts in other languages. The form follows the draft's own
+// `language` setting, so choosing one there turns the form over at once.
+export function settingsForm({schema = [], languages = null, draft, webview = '', touch = false, brand = '', icon = '', choices = null, onChange = () => {}}) {
   const form = el('div', 'package-settings-form');
-  const changed = () => onChange(draft);
+  const changed = () => {
+    if (languages && placementLanguage(schema, draft) !== language) {
+      build();
+      form.querySelector?.('[data-setting="language"] :is(select, .selected, button)')?.focus();
+    }
+    onChange(draft);
+  };
   // Lists of offered options redraw when a view offers new ones, in any window.
   const redraws = [];
+  let language;
   let offered = choices ? readChoices(choices.kind, choices.source) : {};
-  for (const setting of schema) {
-    const control = editor(setting);
-    const wrap = ['multi', 'names', 'groups'].includes(setting.type) ? group(setting.label, control) : field(setting.label, control);
-    if (setting.help) wrap.append(el('small', 'sub', setting.help));
-    if (webview && setting.id === webview && !touch && system !== 'linux') wrap.append(signIn(setting));
-    form.append(wrap);
-  }
+  build();
   if (choices && redraws.length) {
     let shown = false;
     const stop = watchChoices(() => {
@@ -161,6 +165,19 @@ export function settingsForm({schema = [], draft, webview = '', touch = false, b
   }
   return form;
 
+  function build() {
+    language = placementLanguage(schema, draft);
+    redraws.length = 0;
+    form.replaceChildren();
+    for (const setting of localizedSettings(schema, languages, language)) {
+      const control = editor(setting);
+      const wrap = ['multi', 'names', 'groups'].includes(setting.type) ? group(setting.label, control) : field(setting.label, control);
+      wrap.dataset.setting = setting.id;
+      if (setting.help) wrap.append(el('small', 'sub', setting.help));
+      if (webview && setting.id === webview && !touch && system !== 'linux') wrap.append(signIn(setting));
+      form.append(wrap);
+    }
+  }
   // Opens the page in a window on this computer, in the Edge's web page data, so a sign-in
   // there carries over to the Edge (`web_view_sign_in`). The Edge's pages reload as it closes.
   function signIn(setting) {
@@ -581,13 +598,13 @@ export function settingsForm({schema = [], draft, webview = '', touch = false, b
 // Open the settings editor for one placement. The draft changes only on Save:
 // `save(values)` stores them (and may throw to keep the editor open with a message).
 // Resolves with the saved values, or null when cancelled.
-export function editPackageSettings({title, brand = title, icon = '', schema = [], values = {}, touch = false, choices = null, save}) {
+export function editPackageSettings({title, brand = title, icon = '', schema = [], languages = null, values = {}, touch = false, choices = null, save}) {
   return new Promise(resolve => {
     const draft = settingValues(schema, values);
     let result = null;
     const dialog = el('dialog', 'package-settings');
     dialog.setAttribute('aria-label', title);
-    const form = settingsForm({schema, draft, touch, brand, icon, choices}), status = el('p', 'package-settings-error');
+    const form = settingsForm({schema, languages, draft, touch, brand, icon, choices}), status = el('p', 'package-settings-error');
     status.setAttribute('role', 'alert');
 
     const footer = el('footer');

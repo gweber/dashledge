@@ -4,13 +4,15 @@
 import {titles, originalKinds, pagelessKinds} from './model.js';
 import {registerCatalog} from './widget-catalog.js';
 import {invoke} from './common.js';
+import {localizedPackage} from './package-languages.js';
 
 export const packageInfo = new Map();
 // Installed and unpacked packages as Rust lists them, pulled versions included.
 export const installedPackages = new Map();
 
 export function registerPackages(list) {
-  for (const info of list) {
+  for (const listed of list) {
+    const info = localizedPackage(listed);
     // Bundled packages, with a collector or view-only (Reminders reads EventKit through the bridge).
     if (info.origin !== 'bundled') { installedPackages.set(info.id, info); continue; }
     packageInfo.set(info.id, info);
@@ -24,6 +26,9 @@ export function registerPackages(list) {
 export async function loadPackages() {
   try { registerPackages(await invoke('list_packages')); } catch {}
 }
+
+// A widget's manifest texts in other languages, if its package has any.
+export const languagesOf = kind => (installedPackages.get(kind) || packageInfo.get(kind))?.languages;
 
 // Should this widget render at the display's real size when it fills the page?
 export const nativeViewport = kind => packageInfo.get(kind)?.view?.viewport === 'native';

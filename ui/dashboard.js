@@ -14,7 +14,7 @@ import {instrumentKinds,renderInstrument} from './instruments.js';
 import {mountOriginal,mountPackage,widgetSources,packageConnections} from './original-widgets.js';
 import {titles,layout,readPath,originalKinds} from './model.js';
 import {addBundledDmdPage,ensure,state,current,activate,save,invoke,el,button,num} from './common.js';
-import {loadPackages,nativeViewport,packageInfo,installedPackages} from './packages.js';
+import {loadPackages,nativeViewport,packageInfo,installedPackages,languagesOf} from './packages.js';
 import {syncInstalled} from './widget-catalog.js';
 import {widgetState} from './widget-state.js';
 import {blurFrames,deliverMetrics,paceFrames} from './package-bridge.js';
@@ -133,7 +133,7 @@ function saveSlot(tile,properties){
 // The package's gear: the same editor as Pages & layouts, for this placement.
 function openPackageSettings(t,custom){
   return editPackageSettings({title:custom.title+' · This placement',brand:custom.title,icon:'/widget-icon/'+encodeURIComponent(custom.id),
-    schema:custom.settings||[],values:settingValues(custom.settings,t.slot.packageSettings),touch:true,choices:{kind:custom.id,source:t.slot.source||''},
+    schema:custom.settings||[],languages:languagesOf(custom.id),values:settingValues(custom.settings,t.slot.packageSettings),touch:true,choices:{kind:custom.id,source:t.slot.source||''},
     save:values=>saveSlot(t,{packageSettings:values})});
 }
 function renderTile(t){

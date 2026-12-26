@@ -142,7 +142,7 @@ export function syncInstalled(config,list){
     if(info.apiVersion!==2||!['installed','unpacked'].includes(info.origin))continue;
     const entry=config.plugins.find(p=>p.id===info.id);
     if(entry&&entry.apiVersion!==2)continue;
-    if(!entry||(entry.version||'')!==(info.version||'')||(entry.disabled||'')!==(info.disabled||'')){recordPackage(config,info);changed++}
+    if(!entry||(entry.version||'')!==(info.version||'')||(entry.disabled||'')!==(info.disabled||'')||entry.title!==info.title||(entry.description||'')!==(info.description||'')){recordPackage(config,info);changed++}
   }
   return changed;
 }

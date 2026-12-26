@@ -5,6 +5,7 @@
 pub mod archive;
 pub mod catalog;
 pub mod grants;
+pub mod languages;
 pub mod manifest;
 pub mod setup;
 pub mod snmp;

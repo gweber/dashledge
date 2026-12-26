@@ -147,6 +147,26 @@ Settings and colors are left out of the dashboard's page signature, so changing 
 
 **Dynamic settings** (`settings.choices`). A `choice` or `multi` setting marked `dynamic` lists what the view finds at run time, such as the accounts on this Mac, instead of options in the manifest. The view calls `Dashledge.settings.offer(id, options)`; the bridge cleans the list (`cleanOptions`: at most `MAX_OFFERED`, 512, options, each with a value, a label, an optional detail and an optional `group` such as a room) and stores it in `localStorage['edge.packageChoices']`, keyed by widget and connection, so the placement panel and the gear list it in any window even when no view is on screen. Values are checked by shape only (`choice_value` in `manifest.rs`, `CHOICE_VALUE` in `ui/package-choices.js`: 1–128 ASCII letters, digits, `.`, `_`, `:`, `@`, `/` or `-`, the same rule for `names` keys), never against the latest offer: a saved account that is offline right now keeps its place and its name, and the editor shows it as not available. **Check now** writes a request that every window's bridge forwards to live views of that widget and connection (`Dashledge.settings.onRefresh`). A `names` setting holds the user's name for each option of the setting named by `for`. A `groups` setting (always dynamic) holds up to `MAX_GROUPS` (16) `{name, items}` built from the offered options (`groups_fit` in `manifest.rs`, `groupsFit` in `ui/package-settings.js`); `groupsEditor` names, fills, arranges and removes them. Bundled packages have no widget-page defaults: a new placement starts from the manifest's defaults.
 
+## Languages
+
+A package can ship its manifest's texts in more languages with a **`languages.json`** beside `widget.json`:
+
+```json
+{
+  "base": "en",
+  "de": {"Refresh every": "Aktualisieren alle", "Minutes": "Minuten"},
+  "es": {"Refresh every": "Actualizar cada", "Minutes": "Minutos"}
+}
+```
+
+`base` is the language `widget.json` is written in. Every other key is a language in lower case (`de`, `pt-br`), and maps a text exactly as `widget.json` has it to its translation, on one line of up to 1,000 characters. A text without a translation stays as it is, and a language without a table shows English when there is one.
+
+- **Settings** (labels, help and option labels) follow the placement's own language if the package has a `choice` setting with the ID `language` whose values are language codes. `auto`, or no such setting, means the system's language. Choosing another language turns the open form over at once.
+- **The title, description, connection labels and setup texts** follow the system's language. A setup command's `text` is never translated.
+- Your view translates its own texts; `languages.json` doesn't reach it.
+
+It's a file of its own because the manifest refuses fields it doesn't know: a Dashledge without this feature installs the same package and shows the texts in `widget.json`. `languages.rs` in `package-core` checks the file, and `ui/package-languages.js` picks the texts. A `languages.json` without a `base` text is taken as the view's own and left alone.
+
 ## Manifest fields that change app behavior
 
 `package_manifest.rs` is the reference; unknown fields are refused. These are the fields the host acts on:

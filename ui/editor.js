@@ -41,7 +41,8 @@ import {dismissMenus} from './menus.js';
 import {WHEN_HIDDEN} from './page-activity.js';
 import {pageWallpaper,wallpaperUrl,tileAlpha,TILE_STYLES,DEFAULT_DIM,DEFAULT_TILES} from './page-wallpaper.js';
 import {addBundledDmdPage,ensure,state,current,activate,save,invoke,el,button,field,select} from './common.js';
-import {loadPackages,packageInfo,installedPackages} from './packages.js';
+import {loadPackages,packageInfo,installedPackages,languagesOf} from './packages.js';
+import {localizedPackage} from './package-languages.js';
 import {handoffTitle,waitingHandoff,finishHandoffs,forgetHandoffs} from './upgrade-handoff.js';
 await loadPackages();
 let config=ensure();
@@ -553,7 +554,7 @@ function placementPanel(p,i,s,assign,vertical){
     const reset=button('Use widget defaults',()=>persist({packageSettings:defaultValues(config,s.kind,pkg.settings)}),'quiet');
     scope.append(el('span','scope-tag here','This placement'),delta,reset);
     paints.push(()=>{const n=differences(pkg.settings,settingValues(pkg.settings,draft.packageSettings),defaults);delta.textContent=n?n+' '+(n===1?'setting differs':'settings differ')+' from the widget’s defaults':'Same as the widget’s defaults';reset.hidden=!n||dirty()});
-    drafted.append(group('Widget settings',scope,settingsForm({schema:pkg.settings,draft:draft.packageSettings,webview:pkg.webview?.address||'',brand:pkg.title,icon:'/widget-icon/'+encodeURIComponent(pkg.id),choices:{kind:s.kind,source:s.source||''},onChange:update})));
+    drafted.append(group('Widget settings',scope,settingsForm({schema:pkg.settings,languages:languagesOf(s.kind),draft:draft.packageSettings,webview:pkg.webview?.address||'',brand:pkg.title,icon:'/widget-icon/'+encodeURIComponent(pkg.id),choices:{kind:s.kind,source:s.source||''},onChange:update})));
   }
   drafted.append(bar);box.append(drafted);
   update();
@@ -1460,7 +1461,7 @@ function defaultsPanel(kind,pkg){
   const changed=()=>JSON.stringify(settingValues(schema,draft))!==JSON.stringify(defaultValues(config,kind,schema));
   const paint=()=>{save.disabled=!changed();status.textContent=changed()?'Not saved yet.':saved?'Saved for this widget.':'The widget’s own defaults.'};
   box.append(el('p','sub','New placements start with these. Each placement can still change its own; existing placements keep theirs.'),
-    settingsForm({schema,draft,webview:pkg.webview?.address||'',brand:pkg.title,icon:'/widget-icon/'+encodeURIComponent(pkg.id),choices:{kind,source:defaultSource(config,kind)},onChange:paint}),
+    settingsForm({schema,languages:languagesOf(kind),draft,webview:pkg.webview?.address||'',brand:pkg.title,icon:'/widget-icon/'+encodeURIComponent(pkg.id),choices:{kind,source:defaultSource(config,kind)},onChange:paint}),
     row(save,apply,reset,status));
   paint();
   return box;
@@ -1475,7 +1476,7 @@ function authorBar(kind,info){
   const reload=button('Reload',async()=>{
     reload.disabled=true;reload.textContent='Reloading…';
     try{
-      const next=await invoke('reload_unpacked_package',{id:kind});
+      const next=localizedPackage(await invoke('reload_unpacked_package',{id:kind}));
       installedPackages.set(next.id,next);
       // Refresh the connection tables before the page redraws, so new types show at once.
       if(change(()=>{recordPackage(config,next);syncSourceTables()},false)){notice(next.title+' reloaded.');return}
@@ -1590,6 +1591,7 @@ async function removeUnpackedFolder(path,kind,done){
   formDialog('Remove '+title+' from Studio?',[el('p','',what),el('p','sub','Dashledge stops loading and watching this folder. The folder and its files stay on disk:'),el('code','endpoint',path)],async()=>{
     const result=await invoke('remove_unpacked_package',{path});
     const gone=result.id||id;
+    if(result.active)result.active=localizedPackage(result.active);
     if(result.active)installedPackages.set(result.active.id,result.active);else if(gone)installedPackages.delete(gone);
     if(gone)change(()=>{unlinkUnpacked(config,gone,result.active);syncSourceTables()},false);else render();
     notice(title+' removed from Studio. The folder is still on disk.');
@@ -1626,6 +1628,7 @@ function continueSetup(kind,steps){
   if(state.key==='ready')notice(title+' is set up.');
 }
 function installSheet(info,install,after){
+  info=localizedPackage(info);
   const old=config.plugins.find(p=>p.id===info.id);
   const steps=old?null:SETUP.filter(step=>step!=='Connect'||(info.sources?.min||0)>0);
   if(info.origin==='bundled'||Object.hasOwn(titles,info.id))throw Error('A built-in widget already uses this ID.');
@@ -1637,7 +1640,7 @@ function installSheet(info,install,after){
   fields.push(el('h3','','This widget'));
   fields.push(permissions);
   formDialog((old?'Update ':'Install ')+info.title,fields,async()=>{
-    const installedInfo=await install();
+    const installedInfo=localizedPackage(await install());
     installedPackages.set(installedInfo.id,installedInfo);
     const saved=change(()=>recordPackage(config,installedInfo),false);
     if(!saved)throw Error('Could not save this package.');
@@ -1725,8 +1728,9 @@ function authorTools(){
   const unpacked=button('Load unpacked package',async()=>{
     unpacked.disabled=true;
     try{
-      const info=await invoke('choose_unpacked_package');
-      if(!info)return;
+      const chosen=await invoke('choose_unpacked_package');
+      if(!chosen)return;
+      const info=localizedPackage(chosen);
       installedPackages.set(info.id,info);
       if(!change(()=>recordPackage(config,info),false))throw Error('Could not save this package.');
       syncSourceTables();notice(info.title+' loaded from its folder. Edits reload it.');

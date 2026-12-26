@@ -14,7 +14,9 @@ use reqwest::{Client, Url};
 use serde_json::{json, Value};
 use std::time::Duration;
 
-pub(crate) use self::address::{endpoint, endpoint_with, snmp_endpoint};
+pub(crate) use self::address::{endpoint, endpoint_with};
+#[cfg(test)]
+pub(crate) use self::address::snmp_endpoint;
 pub(crate) use self::client::{validate_ca, USER_AGENT};
 
 fn protocol_of(kind: &str) -> crate::package_manifest::Protocol {

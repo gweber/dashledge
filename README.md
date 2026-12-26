@@ -24,7 +24,7 @@
 
 <p align="center"><img src="docs/screenshots/hero.jpg" width="100%" alt="Dashledge pages for weather, Mac instruments and Mail & Calendar on a XENEON EDGE"></p>
 
-Dashledge turns the 14.5″, 2560 × 720 CORSAIR XENEON EDGE touchscreen into a dashboard for your Mac, or for a Windows or Linux PC. Give Apple Music the whole display, keep a Slack thread beside your calendar, or swipe to a page of live computer and server metrics. Every tap lands where your finger is: on the Mac, Dashledge reads the EDGE’s touch panel itself, which macOS doesn’t do on its own. Windows and Linux drive it as a touchscreen. See [Windows and Linux](#windows-and-linux) for the widgets that need a Mac.
+Dashledge turns the 14.5″, 2560 × 720 CORSAIR XENEON EDGE touchscreen into a dashboard for your Mac, or for a Windows or Linux PC. Give Apple Music the whole display, keep your reminders beside your calendar, or swipe to a page of live computer and server metrics. Every tap lands where your finger is: on the Mac, Dashledge reads the EDGE’s touch panel itself, which macOS doesn’t do on its own. Windows and Linux drive it as a touchscreen. See [Windows and Linux](#windows-and-linux) for the widgets that need a Mac.
 
 - **Pages you design.** Give one widget the whole panel, or split a page into up to six sections. Drag widgets onto the Edge in Settings, and swipe between pages from the bezel.
 - **Widgets for your desk, your computer and your servers.** Music, Mail & Calendar, Reminders, Shortcuts, Photos, weather, stocks, CPU and GPU, AI plan limits, Unraid, Proxmox, Emby, ComfyUI and more.
@@ -200,6 +200,7 @@ Each CPU, GPU, Memory, Disk and Network placement has two choices in its card un
 | Change one placement | Tap the widget’s gear. It edits the same placement as **Settings → Edge**. |
 | Turn the Edge off and on | On a Mac with Apple silicon, click the Dashledge icon in the menu bar and choose **Turn Edge Off**, then **Turn Edge On**. macOS keeps it connected, so your windows stay put and the dashboard keeps running. Touch goes away with the picture, so a tap can’t wake it. Quitting Dashledge turns it on again. |
 | Set the Edge’s brightness | On a Mac with Apple silicon, drag **Edge Brightness** in the same menu. **Appearance → Edge light** dims it every evening at the hours you choose, and makes its picture warmer. |
+| Use our own widgets | On a Mac, Philips Hue, Tasten, Tempelhof, Szenen and Mischpult need no separate helper: Dashledge connects them when you install them. Edit Tasten’s keys in `~/.config/edge-tasten/tasten.json`. |
 | Reopen Settings | Click the Dashledge icon in the menu bar, or in the system tray on Windows and Linux. If you’ve hidden the icon, open Dashledge again from Applications, the Start menu or your app launcher: it brings back Settings. |
 
 ### 6. Pin widgets to your desktop
@@ -287,6 +288,8 @@ For Spotify playlists, search, and queue access, register `http://127.0.0.1:4848
 The Apple Music widget uses the Music app on this Mac. Allow macOS Automation access when prompted.
 
 ### Choose your Slack view
+
+This fork leaves the Slack widgets out (`leftOut` in `ui/widget-catalog.js`). The section applies to the original Dashledge.
 
 In **Settings → Connections**, under the Slack workspace, choose **Create workspace app**. Install the preconfigured Slack app in your workspace, copy its **User OAuth Token** from **OAuth & Permissions**, and paste it into **Connect workspace**. All eleven Slack widgets share that connection.
 

@@ -17,6 +17,9 @@ export const categories = {
 // Photos, Mail & Calendar, Shortcuts, and the GPU and power readings. Other systems leave
 // them out, as they leave out bundled packages whose manifest lists only macOS.
 export const macOnly=new Set(['applemusic','spotify','photos','googledesk','shortcuts','gpu','power']);
+// Built-in widgets this fork leaves out. Their code stays, so an update from the original
+// merges cleanly: taking a kind off this list brings it back.
+export const leftOut=new Set(Object.keys(slackWidgets));
 // Installed packages without a category in their manifest, and legacy JSON packages.
 export const UNCATEGORIZED='Installed packages';
 // Off the Mac, a package that files itself under "Mac system" joins the built-in System group.
@@ -70,7 +73,7 @@ export function widgetInfo(config,kind){
     icon:slackWidgets[kind]?'widget-icons/slack.svg':Object.hasOwn(versions,kind)?'/widget-icon/'+kind:'widget-icons/'+kind+'.svg',feed:kind};
 }
 export function installed(config,kind){
-  if(!onMac&&macOnly.has(kind))return false;
+  if(leftOut.has(kind)||(!onMac&&macOnly.has(kind)))return false;
   return Object.hasOwn(titles,kind)?kind!=='empty'&&!config.removedWidgets?.includes(kind):config.plugins.some(p=>p.id===kind);
 }
 export function connectionsFor(config,kind){

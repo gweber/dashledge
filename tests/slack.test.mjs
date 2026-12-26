@@ -10,7 +10,7 @@ test('each Slack widget is independently placeable and replacing a watch clears 
   const config=initial();
   for(const [kind,{name}] of Object.entries(slackWidgets)){
     assert.equal(widgetInfo(config,kind).title,'Slack '+name);
-    assert.ok(installed(config,kind));
+    assert.equal(installed(config,kind),false,'left out of this fork');
     const s=assignWidget(config,kind,{id:'tile',slackTarget:'old'});
     assert.equal(s.kind,kind);assert.equal(s.id,'tile');assert.equal(s.slackTarget,undefined);
   }

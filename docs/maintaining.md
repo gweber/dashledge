@@ -22,14 +22,7 @@ The authenticated GitHub CLI account needs permission to publish releases. Set `
 
 ## Refresh the README screenshots
 
-The screenshots in `docs/screenshots/` come from the website’s demo. In a checkout of [dashledge-site](https://github.com/dgruhin-hrizn/dashledge-site), build it against this repository and capture each page at 2560 × 720:
-
-```sh
-node build.mjs --app ../dashledge
-tools/shot.sh dist weather weather.png 14000
-```
-
-Run one capture at a time, then resize to 1600 × 450 JPEG. Leave out pages that show third-party artwork, such as album covers and posters.
+The screenshots in `docs/screenshots/` show the app's own `ui/` in Chromium at 2560 × 720, with a stand-in for the Rust side that answers with made-up data. Never use readings, names or addresses from a real home.
 
 ## Update signing
 

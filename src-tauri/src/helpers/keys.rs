@@ -14,7 +14,12 @@ use std::sync::{mpsc, LazyLock, Mutex, MutexGuard};
 use std::time::{Duration, SystemTime};
 
 const ACTIONS: [&str; 8] = ["app", "url", "pfad", "kurzbefehl", "medien", "ton", "befehl", "ordner"];
-const MEDIA: [(&str, &str); 3] = [("play", "playpause"), ("vor", "next track"), ("zurueck", "previous track")];
+/// Each media key's script for Spotify and for Music.
+const MEDIA: [(&str, [&str; 2]); 3] = [
+    ("play", ["tell application \"Spotify\" to playpause", "tell application \"Music\" to playpause"]),
+    ("vor", ["tell application \"Spotify\" to next track", "tell application \"Music\" to next track"]),
+    ("zurueck", ["tell application \"Spotify\" to previous track", "tell application \"Music\" to previous track"]),
+];
 const VOLUME: [(&str, &str); 3] = [
     ("lauter", "set volume output volume ((output volume of (get volume settings)) + 6)"),
     ("leiser", "set volume output volume ((output volume of (get volume settings)) - 6)"),
@@ -150,7 +155,7 @@ fn check(keys: &Value, place: &str) -> Result<(), Refused> {
     }
     Ok(())
 }
-fn of(table: &[(&str, &'static str)], name: &str) -> Option<&'static str> {
+fn of<T: Copy>(table: &[(&str, T)], name: &str) -> Option<T> {
     table.iter().find(|(n, _)| *n == name).map(|(_, script)| *script)
 }
 fn inside(key: &Value) -> &[Value] {
@@ -221,9 +226,9 @@ fn command(key: &Value, running: impl Fn(&str) -> bool) -> Result<Vec<String>, R
     if let Some(parts) = key["befehl"].as_array() {
         return Ok(parts.iter().filter_map(Value::as_str).map(home).collect());
     }
-    let verb = text("medien").and_then(|m| of(&MEDIA, m)).ok_or("Unbekannte Taste")?;
-    let app = ["Spotify", "Music"].into_iter().find(|app| running(app)).ok_or("Weder Spotify noch Musik läuft")?;
-    own(&["/usr/bin/osascript", "-e", &format!("tell application \"{app}\" to {verb}")])
+    let [spotify, music] = text("medien").and_then(|m| of(&MEDIA, m)).ok_or("Unbekannte Taste")?;
+    let script = if running("Spotify") { spotify } else if running("Music") { music } else { return Err("Weder Spotify noch Musik läuft".into()) };
+    own(&["/usr/bin/osascript", "-e", script])
 }
 
 /// The key at a place such as `9.2`: the third key in the tenth, a folder.
@@ -256,7 +261,7 @@ fn start(command: Vec<String>, id: String, patience: Duration) -> Result<(), Ref
     if !lock(&RUNNING).insert(id.clone()) {
         return Err("läuft noch".into());
     }
-    let (tell, told) = mpsc::channel();
+    let (tell, told) = mpsc::sync_channel(1);
     std::thread::spawn(move || {
         let ran = std::process::Command::new(&command[0]).args(&command[1..])
             .stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).output();
